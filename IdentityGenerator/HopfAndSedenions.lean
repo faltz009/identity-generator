@@ -1,36 +1,32 @@
 import IdentityGenerator.CayleyDickson
 
 /-!
-# Layer 4 — Unified Hopf Spin, Sedenion Anti-Associativity & Universal `2^k`-Observer Complementarity
+# Layer 4 — Recovering Identity Past `8D`: Complementarity, `1/2` Balance & `2^k` Recovery
 
-This module proves three core structural results over ANY commutative ring `R`:
+Past the `8D` Hurwitz ceiling, no single fixed reference (`A`, i.e., one compatible
+measurement setup) can recover every state without blind spots (`A · X = 0`).
+Asking *"what is the minimum needed to recover identity when one reference is no
+longer enough — and across composite nets of arbitrary depth `2^{k+3}`?"* yields
+three distinct, machine-checked laws:
 
-1. **Unified Hopf Spin Map (`S¹ → S¹`, `S³ → S²`, `S⁷ → S⁴`, `S¹⁵ → S⁸`):**
-   A single formula `hopfMap (u, v) = (‖u‖² - ‖v‖², 2 u v̄)` preserves spheres
-   for every normed level `n ≤ 3`, puts Einstein's `c = 1` light cone on the
-   exact `45°` Hopf equator (`‖u‖² = ‖v‖²`), shows negation `-A` is completely
-   invisible to the Hopf base (`hopfMap (-A) = hopfMap A`), and proves that a
-   `90°` perpendicular partner `A' = (u, -v)` projects to exact `180°`
-   antipodal opposition on the equator (`hopfBase A' = -hopfBase A`).
-
-2. **Universal `2^k`-Observer Complementarity Theorem (ALL levels `k : Nat`,
-   dimensions `8, 16, 32, 64, ...`):**
-   Using a recursive Walsh–Hadamard observer family of size `2^k` at level
-   `k + 3`, we prove BY INDUCTION FOR ALL `k : Nat`:
-   - Exact total norm conservation: `∑ ‖O_i X‖² = 2^k ‖A‖² ‖X‖²` (left & right)
-   - Exact algebraic state recovery: `∑ Ō_i (O_i X) = 2^k ‖A‖² X` (all 4 sided forms)
-   Specialized to `k = 1` (16D sedenions), this yields 2-observer conservation
-   and exact recovery (`A` and `A'`), plus maximum brightness `‖A'X‖² = 2‖A‖²‖X‖²`
-   whenever `AX = 0`. Specialized to `k = 2` (32D pathions), we exhibit an
-   explicit witness where 2 observers fail while 4 Walsh–Hadamard observers
-   restore exact conservation and recovery.
-
-3. **Sedenion Zero-Divisor Anti-Associativity (`16 = 8 + 4 + 4`):**
-   For unit perpendicular imaginary octonions `u, v` and `A = (u, v)`:
-   - `A * (p, q) = 0  ↔  q = (v p̄) u  ∧  (u p) v = - u (p v)`
-   - Every zero-divisor partner `p` is orthogonal to the 4D quaternion
-     subalgebra `span(1, u, v, uv)` (leaving the exact 4D kernel inside `O`),
-     so `X` is purely imaginary and `A * X = 0 ↔ X * A = 0`.
+1. **Complementarity Enables Exact Recovery Even Without Orthogonality (ALL `k : Nat`):**
+   At level `k + 3` (`8, 16, 32, 64, ...`), the complete family of `2^k` sign-scheduled
+   references conserves total squared norm (`2^k ‖A‖² ‖X‖²`) and reconstructs every
+   state identically (`decode_readings_exact`, `readings_determine_int_state`), even
+   when the references are NOT perpendicular (`pathion_nonorthogonal_recovery_witness`).
+2. **Recursive `1/2` Balance ⟺ Pairwise `90°` Reference Orthogonality:**
+   Assuming `x + x = 0 → x = 0` in `R`, `observers_orthogonal_iff_balanced` proves
+   at every depth `k` that the `2^k` references are mutually `90°` perpendicular
+   **if and only if** every recursive split down to the `8D` octonion blocks divides
+   squared norm equally (`1/2` balance).
+3. **Purely Imaginary, Perpendicular, `1/2`-Balanced Zero Divisors Determine Blindness:**
+   Every sedenion zero divisor sits on the `1/2` equator (`sedenion_zd_forces_half_equator`),
+   splitting `16 = 8 + 4 + 4` via anti-associativity (`sedenion_zd_iff_anti_assoc`,
+   `sedenion_zd_kernel_4d_orth_int`), while `sedenion_complementarity_duality`
+   (`A'·X' = (A·X)'`) proves complementary reference pairs `(A, A')` and complementary
+   object pairs `(X, X')` (wave/particle, hot/cold, light/dark) are exact duals.
+   Also proves the unified Hopf map (`S¹→S¹, S³→S², S⁷→S⁴, S¹⁵→S⁸`) and the quadratic
+   `2 ↔ 1/2` scale law (`pythagorean_orthogonal_sum`, `quadratic_scale_invariance_half_law`).
 -/
 
 namespace IdentityGenerator.HopfAndSedenions
@@ -838,5 +834,351 @@ theorem sedenion_zd_isImag_and_two_sided_int (u v p q : CD Int 3)
         cdMul_neg_left, cdMul_neg_right, cdNeg_neg] at hconj
     exact hconj
   exact ⟨hXImag, hRev⟩
+
+/-! ## 4. The `1/2` Balance Equator of Sedenions & Forced `90°` Complementarity -/
+
+/-- The inner product between a sedenion `A = (u, v)` and its flipped partner `A' = (u, -v)`
+    is identically `‖u‖² - ‖v‖²`. -/
+theorem sedenion_partner_dot_eq_diff {R : Type} [CommRing R] (u v : CD R 3) :
+    cdDot (n := 4) (u, v) (u, cdNeg v) = cdNormSq u - cdNormSq v := by
+  have h1 : cdDot (n := 4) (u, v) (u, cdNeg v) =
+            cdDot u u + cdDot v (cdNeg v) := rfl
+  rw [h1]
+  have hdu : cdDot u u = cdNormSq u := by
+    rcases u with ⟨⟨⟨a0, a1⟩, ⟨a2, a3⟩⟩, ⟨⟨a4, a5⟩, ⟨a6, a7⟩⟩⟩
+    simp only [cdDot, cdNormSq]
+  have hdv : cdDot v (cdNeg v) = -cdNormSq v := by
+    rcases v with ⟨⟨⟨b0, b1⟩, ⟨b2, b3⟩⟩, ⟨⟨b4, b5⟩, ⟨b6, b7⟩⟩⟩
+    simp only [cdDot, cdNeg, cdNormSq]; grind
+  rw [hdu, hdv]; grind
+
+/-- Orthogonality `A ⊥ A'` holds **if and only if** the two 8D halves have equal norm (`1/2` balance). -/
+theorem sedenion_orth_partner_iff_equal_norm (u v : CD Int 3) :
+    cdDot (n := 4) (u, v) (u, cdNeg v) = 0 ↔ cdNormSq u = cdNormSq v := by
+  rw [sedenion_partner_dot_eq_diff]; omega
+
+/-- **The `1/2` Equator Theorem for Sedenion Zero Divisors:**
+    Every nonzero sedenion zero divisor `A = (u, v)` (`∃ X ≠ 0, A * X = 0`) is forced to
+    balance its two 8D octonion halves identically: `‖u‖² = ‖v‖²`. -/
+theorem sedenion_zd_equal_norm_int (u v p q : CD Int 3)
+    (hX : ((p, q) : CD Int 4) ≠ (cdZero : CD Int 4))
+    (hAX : cdMul (n := 4) (u, v) (p, q) = (cdZero : CD Int 4)) :
+    cdNormSq u = cdNormSq v := by
+  rw [cdMul_pair, cdZero_pair, Prod.mk.injEq] at hAX
+  have h1 : cdMul u p = cdMul (cdConj q) v := by
+    have hs := hAX.1
+    have hadd := congrArg (fun w => cdAdd w (cdMul (cdConj q) v)) hs
+    rw [cdSub_eq_add_neg, cdAdd_assoc, cdAdd_comm (cdNeg _), cdAdd_neg_cancel,
+        cdAdd_zero_right, cdAdd_zero_left] at hadd
+    exact hadd
+  have h2 : cdMul q u = cdNeg (cdMul v (cdConj p)) := by
+    have hs := hAX.2
+    have hadd := congrArg (fun w => cdAdd w (cdNeg (cdMul v (cdConj p)))) hs
+    rw [cdAdd_assoc, cdAdd_neg_cancel, cdAdd_zero_right, cdAdd_zero_left] at hadd
+    exact hadd
+  have hn1 : cdNormSq u * cdNormSq p = cdNormSq q * cdNormSq v := by
+    have hn := congrArg cdNormSq h1
+    rw [cd3_normSq_mul, cd3_normSq_mul, cdNormSq_conj] at hn; exact hn
+  have hn2 : cdNormSq q * cdNormSq u = cdNormSq v * cdNormSq p := by
+    have hn := congrArg cdNormSq h2
+    rw [cd3_normSq_mul, cdNormSq_neg, cd3_normSq_mul, cdNormSq_conj] at hn; exact hn
+  have hprod : (cdNormSq u - cdNormSq v) * (cdNormSq p + cdNormSq q) = 0 := by grind
+  have hXnorm : cdNormSq p + cdNormSq q ≠ 0 := by
+    intro h0
+    have hX0 : cdNormSq (n := 4) (p, q) = 0 := h0
+    exact hX ((cdNormSq_eq_zero_iff_int (n := 4) (p, q)).mp hX0)
+  cases Int.mul_eq_zero.mp hprod with
+  | inl hdiff => omega
+  | inr hsum => exact absurd hsum hXnorm
+
+/-- **Combined `1/2` Equator & Complementarity Lock:**
+    For EVERY sedenion zero divisor `A = (u, v)`, both halves carry exactly `1/2` of the
+    total squared norm (`2‖u‖² = 2‖v‖² = ‖A‖²`) AND the flipped observer `A' = (u, -v)`
+    is automatically strictly `90°` perpendicular to `A` (`⟨A, A'⟩ = 0`). -/
+theorem sedenion_zd_forces_half_equator (u v p q : CD Int 3)
+    (hX : ((p, q) : CD Int 4) ≠ (cdZero : CD Int 4))
+    (hAX : cdMul (n := 4) (u, v) (p, q) = (cdZero : CD Int 4)) :
+    2 * cdNormSq u = cdNormSq (n := 4) (u, v) ∧
+    2 * cdNormSq v = cdNormSq (n := 4) (u, v) ∧
+    cdDot (n := 4) (u, v) (u, cdNeg v) = 0 := by
+  have heq := sedenion_zd_equal_norm_int u v p q hX hAX
+  have hnorm : cdNormSq (n := 4) (u, v) = cdNormSq u + cdNormSq v := rfl
+  refine ⟨by omega, by omega, (sedenion_orth_partner_iff_equal_norm u v).mpr heq⟩
+
+/-- **Observer–Object Complementarity Duality (`A' · X' = (A · X)'` & `‖A · X'‖² + ‖A · X‖² = 2‖A‖²‖X‖²`):**
+    Flipping the partner half `X ↦ X' = (p, -q)` is an exact involution intertwining observer
+    complementarity `(A, A')` with complementary object pairs `(X, X')` (e.g., bright/dark,
+    hot/cold, wave/particle): what is blind in `X` to `A` appears at full strength in `X'`! -/
+theorem sedenion_complementarity_duality {R : Type} [CommRing R] (A X : CD R 4) :
+    cdMul (cdPartner A) (cdPartner X) = cdPartner (cdMul A X) ∧
+    cdNormSq (cdMul A (cdPartner X)) + cdNormSq (cdMul A X) = 2 * (cdNormSq A * cdNormSq X) := by
+  rcases A with ⟨u, v⟩
+  rcases X with ⟨p, q⟩
+  have hinter : cdMul (n := 4) (cdPartner (u, v)) (cdPartner (p, q)) =
+      cdPartner (cdMul (n := 4) (u, v) (p, q)) := by
+    change ((cdSub (cdMul u p) (cdMul (cdConj (cdNeg q)) (cdNeg v)),
+             cdAdd (cdMul (cdNeg q) u) (cdMul (cdNeg v) (cdConj p))) : CD R 4) =
+           (cdSub (cdMul u p) (cdMul (cdConj q) v),
+            cdNeg (cdAdd (cdMul q u) (cdMul v (cdConj p))))
+    rw [cdConj_neg, cdMul_neg_left, cdMul_neg_right, cdNeg_neg,
+        cdMul_neg_left, cdMul_neg_left, cdNeg_add]
+  have hnormPartner : ∀ Z : CD R 4, cdNormSq (cdPartner Z) = cdNormSq Z := by
+    intro ⟨a, b⟩
+    change cdNormSq a + cdNormSq (cdNeg b) = cdNormSq a + cdNormSq b
+    rw [cdNormSq_neg]
+  have hbook := sedenion_2observer_conservation (u, v) (cdPartner (p, q))
+  rw [hinter, hnormPartner, hnormPartner] at hbook
+  exact ⟨hinter, hbook⟩
+
+/-! ## 4b. Recursive `1/2` Balance ⟺ Pairwise Orthogonality & Exact State Decoding (ALL Depths `k`) -/
+
+/-- Recursive `1/2` balance condition: every doubling split down to the `8D` octonion
+    blocks divides squared norm equally between both halves (`‖a‖² = ‖b‖²`). -/
+def Balanced {R : Type} [CommRing R] : (k : Nat) → CD R (k + 3) → Prop
+  | 0,     _      => True
+  | k + 1, (a, b) => cdNormSq a = cdNormSq b ∧ Balanced k a ∧ Balanced k b
+
+/-- Pairwise orthogonality of all `2^k` sign-scheduled observers at level `k + 3`. -/
+def PairwiseOrthObservers {R : Type} [CommRing R] (k : Nat) (A : CD R (k + 3)) : Prop :=
+  ∀ s t : ObsSign k, s ≠ t → cdDot (mkObserver s A) (mkObserver t A) = 0
+
+/-- All-unflipped reference schedule at depth `k`. -/
+def plainSign : (k : Nat) → ObsSign k
+  | 0     => .base
+  | k + 1 => .flip false (plainSign k)
+
+/-- Every scheduled observer preserves squared norm: `‖O_s(A)‖² = ‖A‖²`. -/
+theorem mkObserver_normSq {R : Type} [CommRing R] :
+    {k : Nat} → (s : ObsSign k) → (A : CD R (k + 3)) →
+      cdNormSq (mkObserver s A) = cdNormSq A
+  | 0,     .base,        _      => rfl
+  | _ + 1, .flip false s, (x, y) => by
+      change cdNormSq (mkObserver s x) + cdNormSq (mkObserver s y) = cdNormSq x + cdNormSq y
+      rw [mkObserver_normSq s x, mkObserver_normSq s y]
+  | _ + 1, .flip true s,  (x, y) => by
+      change cdNormSq (mkObserver s x) + cdNormSq (cdNeg (mkObserver s y)) = cdNormSq x + cdNormSq y
+      rw [cdNormSq_neg, mkObserver_normSq s x, mkObserver_normSq s y]
+
+/-- Recursive dot-product law between any two scheduled observers. -/
+theorem mkObserver_dot_flips {R : Type} [CommRing R] {k : Nat}
+    (i j : Bool) (s t : ObsSign k) (a b : CD R (k + 3)) :
+    cdDot (mkObserver (.flip i s) (a, b)) (mkObserver (.flip j t) (a, b)) =
+      cdDot (mkObserver s a) (mkObserver t a) +
+        (if i = j then cdDot (mkObserver s b) (mkObserver t b)
+         else -cdDot (mkObserver s b) (mkObserver t b)) := by
+  have hneg (x y : CD R (k + 3)) : cdDot (cdNeg x) y = -cdDot x y := by
+    rw [cdDot_comm, cdDot_neg_right, cdDot_comm y x]
+  cases i <;> cases j
+  · rfl
+  · change _ + cdDot (mkObserver s b) (cdNeg (mkObserver t b)) = _
+    rw [cdDot_neg_right]; rfl
+  · change _ + cdDot (cdNeg (mkObserver s b)) (mkObserver t b) = _
+    rw [hneg]; rfl
+  · change _ + cdDot (cdNeg (mkObserver s b)) (cdNeg (mkObserver t b)) = _
+    rw [hneg, cdDot_neg_right, ite_eq_left rfl]; grind
+
+/-- **General `1/2` Balance Theorem (`PairwiseOrthObservers k A ↔ Balanced k A`):**
+    At EVERY depth `k : Nat` (dimensions `8, 16, 32, 64, ...`), assuming `2` is cancellable
+    in `R` (`x + x = 0 → x = 0`), the `2^k` sign-scheduled observers are mutually `90°`
+    perpendicular **if and only if** every recursive doubling split divides its squared norm
+    equally (`1/2` equilibrium) down to the `8D` octonion blocks.
+    Recovery (`tower_state_recovery_all`) holds universally even off this locus; mutual
+    perpendicularity holds *precisely* on the recursive `1/2` balance locus. -/
+theorem observers_orthogonal_iff_balanced {R : Type} [CommRing R]
+    (cancelTwo : ∀ x : R, x + x = 0 → x = 0) (k : Nat) (A : CD R (k + 3)) :
+    PairwiseOrthObservers k A ↔ Balanced k A := by
+  induction k with
+  | zero =>
+      constructor
+      · intro _; trivial
+      · intro _ s t h; cases s; cases t; exact absurd rfl h
+  | succ k ih =>
+      rcases A with ⟨a, b⟩
+      change PairwiseOrthObservers (k + 1) (a, b) ↔
+        cdNormSq a = cdNormSq b ∧ Balanced k a ∧ Balanced k b
+      rw [← ih a, ← ih b]
+      constructor
+      · intro h
+        have heq := h (.flip false (plainSign k)) (.flip true (plainSign k)) (by intro hf; cases hf)
+        rw [mkObserver_dot_flips, ite_eq_right (by decide), cdDot_self, cdDot_self,
+            mkObserver_normSq, mkObserver_normSq] at heq
+        have hhalves (s t : ObsSign k) (hne : s ≠ t) :
+            cdDot (mkObserver s a) (mkObserver t a) = 0 ∧
+            cdDot (mkObserver s b) (mkObserver t b) = 0 := by
+          have hplus := h (.flip false s) (.flip false t) (by intro he; cases he; exact hne rfl)
+          have hminus := h (.flip false s) (.flip true t) (by intro he; cases he)
+          rw [mkObserver_dot_flips, ite_eq_left rfl] at hplus
+          rw [mkObserver_dot_flips, ite_eq_right (by decide)] at hminus
+          constructor <;> apply cancelTwo <;> grind
+        exact ⟨by grind, fun s t hn => (hhalves s t hn).1, fun s t hn => (hhalves s t hn).2⟩
+      · rintro ⟨heq, ha, hb⟩ s' t' hne
+        cases s' with | flip i s =>
+        cases t' with | flip j t =>
+        rw [mkObserver_dot_flips]
+        by_cases hst : s = t
+        · subst t
+          have hij : i ≠ j := fun he => hne (by rw [he])
+          rw [ite_eq_right hij, cdDot_self, cdDot_self,
+              mkObserver_normSq, mkObserver_normSq, heq]
+          grind
+        · rw [ha s t hst, hb s t hst]
+          split <;> grind
+
+/-- Explicit linear decoder reconstructing `X` directly from the `2^k` measured readings
+    whenever the scale factor `2^k ‖A‖²` is invertible in `R`. -/
+def decodeReadings {R : Type} [CommRing R] (k : Nat) (A : CD R (k + 3)) (invScale : R)
+    (readings : ObsSign k → CD R (k + 3)) : CD R (k + 3) :=
+  cdScale invScale (cdListSum ((allObsSigns k).map fun s =>
+    cdMul (cdConj (mkObserver s A)) (readings s)))
+
+/-- **Exact Left-Inverse Recovery (`decodeReadings`):**
+    Whenever `invScale * (2^k ‖A‖²) = 1`, `decodeReadings` recovers every `X` identically. -/
+theorem decode_readings_exact {R : Type} [CommRing R] (k : Nat)
+    (A X : CD R (k + 3)) (invScale : R)
+    (hinv : invScale * (pow2R k * cdNormSq A) = 1) :
+    decodeReadings k A invScale (fun s => cdMul (mkObserver s A) X) = X := by
+  unfold decodeReadings
+  rw [tower_state_recovery_all, ← cdScale_mul, hinv, cdScale_one]
+
+/-- Integer scalar cancellation at every Cayley–Dickson level. -/
+theorem cdInt_scale_cancel (c : Int) (hc : c ≠ 0) :
+    {n : Nat} → (x y : CD Int n) → cdScale c x = cdScale c y → x = y
+  | 0, x, y, heq => by
+      change c * x = c * y at heq
+      have h : c * (x - y) = 0 := by grind
+      cases Int.mul_eq_zero.mp h with
+      | inl h0 => exact absurd h0 hc
+      | inr h0 => exact Int.sub_eq_zero.mp h0
+  | _ + 1, (a, b), (x, y), heq => by
+      rw [cdScale_pair, cdScale_pair, Prod.mk.injEq] at heq
+      exact Prod.ext (cdInt_scale_cancel c hc a x heq.1) (cdInt_scale_cancel c hc b y heq.2)
+
+/-- **Universal Integer Injectivity of `2^k` Readings (Even Without an Integer Reciprocal):**
+    For EVERY nonzero integer observer `A ∈ CD Int (k + 3)`, two states `X, Y` that produce
+    identical readings across all `2^k` observers must be identically equal (`X = Y`). -/
+theorem readings_determine_int_state (k : Nat) (A X Y : CD Int (k + 3))
+    (hA : A ≠ cdZero)
+    (hsame : ∀ s : ObsSign k, cdMul (mkObserver s A) X = cdMul (mkObserver s A) Y) :
+    X = Y := by
+  have hp : ∀ j : Nat, (pow2R j : Int) ≠ 0 := by
+    intro j; induction j with
+    | zero => decide
+    | succ m ih => rw [pow2R]; omega
+  have hc : (pow2R k : Int) * cdNormSq A ≠ 0 := by
+    intro h0
+    rcases Int.mul_eq_zero.mp h0 with h1 | h2
+    · exact hp k h1
+    · exact hA ((cdNormSq_eq_zero_iff_int A).mp h2)
+  apply cdInt_scale_cancel _ hc
+  rw [← tower_state_recovery_all, ← tower_state_recovery_all]
+  simp only [hsame]
+
+def cdIntDecEq : (n : Nat) → DecidableEq (CD Int n)
+  | 0     => inferInstanceAs (DecidableEq Int)
+  | n + 1 =>
+      letI := cdIntDecEq n
+      inferInstanceAs (DecidableEq (CD Int n × CD Int n))
+
+/-- **32D Non-Orthogonal Exact Recovery Witness:**
+    Taking `A = (sedWitnessA, 2•sedWitnessA) ∈ CD Int 5` (unbalanced: `‖a‖² = 2 ≠ 8 = ‖b‖²`),
+    `A` is a nonzero zero divisor (`A * (sedWitnessX, 0) = 0`), two of its scheduled observers
+    are NOT perpendicular (`dot = -6 ≠ 0`), yet the 4-observer recovery sum STILL reconstructs
+    every state `Z` identically (`40 • Z`). -/
+theorem pathion_nonorthogonal_recovery_witness (Z : CD Int 5) :
+    let probe : CD Int 5 := (sedWitnessA, cdScale 2 sedWitnessA)
+    let hidden : CD Int 5 := (sedWitnessX, cdZero)
+    probe ≠ (cdZero : CD Int 5) ∧
+    hidden ≠ (cdZero : CD Int 5) ∧
+    cdMul probe hidden = (cdZero : CD Int 5) ∧
+    cdDot (mkObserver (.flip false (.flip false .base)) probe)
+          (mkObserver (.flip true  (.flip false .base)) probe) = -6 ∧
+    cdListSum ((allObsSigns 2).map fun s =>
+      cdMul (cdConj (mkObserver s probe)) (cdMul (mkObserver s probe) Z)) = cdScale 40 Z := by
+  letI := cdIntDecEq 5
+  dsimp only
+  have h1 : ((sedWitnessA, cdScale 2 sedWitnessA) : CD Int 5) ≠ (cdZero : CD Int 5) := by decide
+  have h2 : ((sedWitnessX, cdZero) : CD Int 5) ≠ (cdZero : CD Int 5) := by decide
+  have h3 : cdMul (n := 5) (sedWitnessA, cdScale 2 sedWitnessA) (sedWitnessX, cdZero) = (cdZero : CD Int 5) := by decide
+  have h4 : cdDot (mkObserver (.flip false (.flip false .base)) (sedWitnessA, cdScale 2 sedWitnessA))
+                  (mkObserver (.flip true  (.flip false .base)) (sedWitnessA, cdScale 2 sedWitnessA)) = (-6 : Int) := by decide
+  have hnorm : cdNormSq (n := 5) (sedWitnessA, cdScale 2 sedWitnessA) = (10 : Int) := by decide
+  have h5 : cdListSum ((allObsSigns 2).map fun s =>
+      cdMul (cdConj (mkObserver s (sedWitnessA, cdScale 2 sedWitnessA)))
+            (cdMul (mkObserver s (sedWitnessA, cdScale 2 sedWitnessA)) Z)) = cdScale 40 Z := by
+    rw [tower_state_recovery_all, hnorm]; rfl
+  exact ⟨h1, h2, h3, h4, h5⟩
+
+/-! ## 5. Quadratic Orthogonality (`2 ↔ 1/2`) & Scale Invariance -/
+
+theorem cdNormSq_add_eq {R : Type} [CommRing R] : {n : Nat} → (x y : CD R n) →
+    cdNormSq (cdAdd x y) = cdNormSq x + 2 * cdDot x y + cdNormSq y
+  | 0, x, y => by simp only [cdNormSq, cdAdd, cdDot]; grind
+  | _ + 1, (a, b), (c, d) => by
+      have h1 := cdNormSq_add_eq a c
+      have h2 := cdNormSq_add_eq b d
+      simp only [cdNormSq, cdAdd, cdDot] at *; grind
+
+theorem cdDot_listSum_right {R : Type} [CommRing R] {n : Nat} (v : CD R n) :
+    (l : List (CD R n)) → cdDot v (cdListSum l) = ringSum (l.map (cdDot v))
+  | [] => by
+      have h0 : ∀ {m : Nat} (w : CD R m), cdDot w cdZero = 0 := by
+        intro m; induction m with
+        | zero => intro w; simp only [cdDot, cdZero]; grind
+        | succ m ih => intro (a, b); simp only [cdDot, cdZero, ih]; grind
+      simp only [cdListSum, List.map_nil, ringSum, h0]
+  | x :: xs => by
+      have hadd : ∀ {m : Nat} (a b c : CD R m),
+          cdDot a (cdAdd b c) = cdDot a b + cdDot a c := by
+        intro m; induction m with
+        | zero => intro a b c; simp only [cdDot, cdAdd]; grind
+        | succ m ih =>
+            intro (a1, a2) (b1, b2) (c1, c2)
+            simp only [cdDot, cdAdd, ih]; grind
+      simp only [cdListSum, List.map_cons, ringSum, hadd, cdDot_listSum_right v xs]
+
+def PairwiseOrth {R : Type} [CommRing R] {n : Nat} : List (CD R n) → Prop
+  | []      => True
+  | x :: xs => (∀ y ∈ xs, cdDot x y = 0) ∧ PairwiseOrth xs
+
+/-- **Pythagorean Orthogonal Superposition Law:**
+    Any finite superposition of pairwise orthogonal states adds strictly in squared norm:
+    `‖∑ v_k‖² = ∑ ‖v_k‖²`. -/
+theorem pythagorean_orthogonal_sum {R : Type} [CommRing R] {n : Nat} :
+    (l : List (CD R n)) → PairwiseOrth l →
+      cdNormSq (cdListSum l) = ringSum (l.map cdNormSq)
+  | [], _ => by simp only [cdListSum, cdNormSq_zero, List.map_nil, ringSum]
+  | x :: xs, ⟨hdot, htail⟩ => by
+      simp only [cdListSum, List.map_cons, ringSum]
+      rw [cdNormSq_add_eq, pythagorean_orthogonal_sum xs htail, cdDot_listSum_right]
+      have hzero : ringSum (xs.map (cdDot x)) = 0 := by
+        clear htail
+        induction xs with
+        | nil => rfl
+        | cons y ys ih =>
+            simp only [List.map_cons, ringSum]
+            have hy : cdDot x y = 0 := hdot y (List.Mem.head ys)
+            have hys : ringSum (ys.map (cdDot x)) = 0 :=
+              ih (fun z hz => hdot z (List.Mem.tail y hz))
+            rw [hy, hys]; grind
+      rw [hzero]; grind
+
+/-- **Quadratic Scale-Invariance `2 ↔ 1/2` Law:**
+    Preserving `‖s • v‖² = λ * ‖v‖²` for nonzero `v` holds **if and only if `s² = λ`**. -/
+theorem quadratic_scale_invariance_half_law {n : Nat} (v : CD Int n) (hv : v ≠ cdZero) (s lam : Int) :
+    cdNormSq (cdScale s v) = lam * cdNormSq v ↔ s * s = lam := by
+  have hsc : ∀ {m : Nat} (c : Int) (w : CD Int m),
+      cdNormSq (cdScale c w) = (c * c) * cdNormSq w := by
+    intro m c; induction m with
+    | zero => intro w; simp only [cdNormSq, cdScale]; grind
+    | succ m ih => intro (a, b); simp only [cdNormSq, cdScale, ih]; grind
+  rw [hsc]
+  have hvn : cdNormSq v ≠ 0 := fun h => hv ((cdNormSq_eq_zero_iff_int v).mp h)
+  constructor
+  · intro h
+    have hfac : (s * s - lam) * cdNormSq v = 0 := by grind
+    cases Int.mul_eq_zero.mp hfac with
+    | inl h0 => omega
+    | inr h0 => exact absurd h0 hvn
+  · intro h; rw [h]
 
 end IdentityGenerator.HopfAndSedenions

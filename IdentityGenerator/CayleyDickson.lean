@@ -1,20 +1,25 @@
-/-!
-# Layer 3 — The Finite Inductive Cayley–Dickson Tower & Exact Hurwitz Dichotomy
+import IdentityGenerator.QuarterTurn
 
-A 3-line inductive generator `CD R : Nat → Type` unpacks the entire tower of
-doubled algebras from any commutative ring `R`:
+/-!
+# Layer 3 — Recovering Interaction Order (`4D`) & Context (`8D`) Up to the Hurwitz Ceiling
+
+Layer 2 (`S¹`, `2D`) only recovers identity for **one isolated distinction** — because it
+is commutative (`ab = ba`), it erases who acted on whom inside an interaction net.
+Asking *"what is the minimum needed to recover identity for ordered interactions (`ab ≠ ba`),
+and then for grouped contexts (`(ab)c ≠ a(bc)`), while keeping lengths intact?"* unfolds
+the 3-line inductive doubling generator `CD R : Nat → Type` directly from `QuarterTurn`
+(`cd1_eq_quarterTurn`):
 - `CD R 0 = R` (Reals,       dim 1,  `S⁰`)
-- `CD R 1 = C` (Complex,     dim 2,  `S¹`)
-- `CD R 2 = H` (Quaternions, dim 4,  `S³`)
-- `CD R 3 = O` (Octonions,   dim 8,  `S⁷`)
-- `CD R 4 = S` (Sedenions,   dim 16, `S¹⁵`)
-- `CD R 5 = P` (Pathions,    dim 32, `S³¹`) ...
+- `CD R 1 = C` (Complex,     dim 2,  `S¹` — one closed distinction)
+- `CD R 2 = H` (Quaternions, dim 4,  `S³` — ordered interactions, associative)
+- `CD R 3 = O` (Octonions,   dim 8,  `S⁷` — grouped contexts, single-reference ceiling)
+- `CD R 4 = S` (Sedenions,   dim 16, `S¹⁵` — single reference hits blind spots)
+- `CD R 5 = P` (Pathions,    dim 32, `S³¹` — composite multi-reference nets) ...
 
 Every universal identity (conjugate involution, anti-automorphism `conj(xy) = conj(y) conj(x)`,
 parallelogram law, subalgebra embedding) is proved by induction for ALL `n : Nat`.
-Then we prove the exact breakdown ladder and the sharp Hurwitz dichotomy over `Int`:
-- `CD Int n` is norm-preserving (`‖xy‖² = ‖x‖²‖y‖²`) **if and only if** `n ≤ 3`
-- `CD Int n` has no zero divisors (`xy = 0 → x = 0 ∨ y = 0`) **if and only if** `n ≤ 3`
+Then we prove the exact sharp Hurwitz dichotomies over `Int` (`n ≤ 3` single-reference
+ceiling), Moufang identities at `8D`, and qualitative closure at `16D`.
 -/
 
 namespace IdentityGenerator.CayleyDickson
@@ -726,5 +731,80 @@ theorem hurwitz_cd_no_zero_divisors_dichotomy (n : Nat) :
     cases Int.mul_eq_zero.mp hnorm.symm with
     | inl h0 => exact Or.inl ((cdNormSq_eq_zero_iff_int x).mp h0)
     | inr h0 => exact Or.inr ((cdNormSq_eq_zero_iff_int y).mp h0)
+
+/-! ## 5. Moufang `Spin(8)` Triality at `8D` & Qualitative Closure at `16D` -/
+
+/-- **Bridge from Layer 2 (`QuarterTurn` → `CD R 1`):**
+    Level `1` of the inductive Cayley–Dickson tower `CD R 1` IS literally `QuarterTurn.Pair R`:
+    its multiplication is `complexMul`, left-multiplying by `(0, 1)` IS the quarter-turn `J`,
+    and its inner product and squared norm match `pairDot` and `pairNormSq` identically. -/
+theorem cd1_eq_quarterTurn {R : Type} [CommRing R] (u v : CD R 1) :
+    cdMul (n := 1) u v = IdentityGenerator.QuarterTurn.complexMul u v ∧
+    cdMul (n := 1) (0, 1) v = IdentityGenerator.QuarterTurn.J v ∧
+    cdDot (n := 1) u v = IdentityGenerator.QuarterTurn.pairDot u v ∧
+    cdNormSq (n := 1) v = IdentityGenerator.QuarterTurn.pairNormSq v := by
+  rcases u with ⟨u0, u1⟩
+  rcases v with ⟨v0, v1⟩
+  simp only [cdMul, cdConj, cdAdd, cdSub, cdDot, cdNormSq,
+             IdentityGenerator.QuarterTurn.complexMul,
+             IdentityGenerator.QuarterTurn.J,
+             IdentityGenerator.QuarterTurn.pairDot,
+             IdentityGenerator.QuarterTurn.pairNormSq,
+             Prod.mk.injEq]
+  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_, ?_⟩ <;> grind
+
+/-- **Middle Moufang Triality Identity on Octonions (`CD R 3`):**
+    `(x y)(z x) = x ((y z) x)` — generating `Spin(8)` triality (`8_v × 8_+ → 8_-`). -/
+theorem cd3_moufang_middle {R : Type} [CommRing R] (x y z : CD R 3) :
+    cdMul (cdMul x y) (cdMul z x) = cdMul x (cdMul (cdMul y z) x) := by
+  rcases x with ⟨⟨⟨x0, x1⟩, ⟨x2, x3⟩⟩, ⟨⟨x4, x5⟩, ⟨x6, x7⟩⟩⟩
+  rcases y with ⟨⟨⟨y0, y1⟩, ⟨y2, y3⟩⟩, ⟨⟨y4, y5⟩, ⟨y6, y7⟩⟩⟩
+  rcases z with ⟨⟨⟨z0, z1⟩, ⟨z2, z3⟩⟩, ⟨⟨z4, z5⟩, ⟨z6, z7⟩⟩⟩
+  simp only [cdMul, cdConj, cdNeg, cdAdd, cdSub, Prod.mk.injEq]
+  grind
+
+/-- **Left Moufang Triality Identity on Octonions (`CD R 3`):**
+    `x (y (x z)) = ((x y) x) z`. -/
+theorem cd3_moufang_left {R : Type} [CommRing R] (x y z : CD R 3) :
+    cdMul x (cdMul y (cdMul x z)) = cdMul (cdMul (cdMul x y) x) z := by
+  rcases x with ⟨⟨⟨x0, x1⟩, ⟨x2, x3⟩⟩, ⟨⟨x4, x5⟩, ⟨x6, x7⟩⟩⟩
+  rcases y with ⟨⟨⟨y0, y1⟩, ⟨y2, y3⟩⟩, ⟨⟨y4, y5⟩, ⟨y6, y7⟩⟩⟩
+  rcases z with ⟨⟨⟨z0, z1⟩, ⟨z2, z3⟩⟩, ⟨⟨z4, z5⟩, ⟨z6, z7⟩⟩⟩
+  simp only [cdMul, cdConj, cdNeg, cdAdd, cdSub, Prod.mk.injEq]
+  grind
+
+/-- **Right Moufang Triality Identity on Octonions (`CD R 3`):**
+    `((x y) z) y = x (y (z y))`. -/
+theorem cd3_moufang_right {R : Type} [CommRing R] (x y z : CD R 3) :
+    cdMul (cdMul (cdMul x y) z) y = cdMul x (cdMul y (cdMul z y)) := by
+  rcases x with ⟨⟨⟨x0, x1⟩, ⟨x2, x3⟩⟩, ⟨⟨x4, x5⟩, ⟨x6, x7⟩⟩⟩
+  rcases y with ⟨⟨⟨y0, y1⟩, ⟨y2, y3⟩⟩, ⟨⟨y4, y5⟩, ⟨y6, y7⟩⟩⟩
+  rcases z with ⟨⟨⟨z0, z1⟩, ⟨z2, z3⟩⟩, ⟨⟨z4, z5⟩, ⟨z6, z7⟩⟩⟩
+  simp only [cdMul, cdConj, cdNeg, cdAdd, cdSub, Prod.mk.injEq]
+  grind
+
+/-- **Qualitative Closure of the Infinite Cayley–Dickson Tower at `16D` (`n = 4`):**
+    For EVERY `n ≥ 4`, `CD Int n` is simultaneously non-commutative, non-associative,
+    non-norm-preserving, and possesses nonzero zero divisors — no qualitatively new
+    algebraic property breaks above `16D`. -/
+theorem tower_qualitative_closure (n : Nat) (hn : 4 ≤ n) :
+    (∃ a b : CD Int n, cdMul a b ≠ cdMul b a) ∧
+    (∃ a b c : CD Int n, cdMul (cdMul a b) c ≠ cdMul a (cdMul b c)) ∧
+    (¬ ∀ a b : CD Int n, cdNormSq (cdMul a b) = cdNormSq a * cdNormSq b) ∧
+    (∃ a b : CD Int n, a ≠ cdZero ∧ b ≠ cdZero ∧ cdMul a b = cdZero) := by
+  refine ⟨?_, ?_, ?_, cd_has_zero_divisors_ge4 n hn⟩
+  · obtain ⟨k, rfl⟩ : ∃ k, n = 2 + k := ⟨n - 2, by omega⟩
+    have hab : cdMul (qI : CD Int 2) qJ ≠ cdMul qJ qI := by decide
+    refine ⟨cdEmbedUp k (qI : CD Int 2), cdEmbedUp k (qJ : CD Int 2), fun h => hab ?_⟩
+    rw [← cdEmbedUp_mul, ← cdEmbedUp_mul] at h
+    exact cdEmbedUp_injective k h
+  · obtain ⟨k, rfl⟩ : ∃ k, n = 3 + k := ⟨n - 3, by omega⟩
+    have habc : cdMul (cdMul (o1 : CD Int 3) o2) o4 ≠ cdMul o1 (cdMul o2 o4) := by decide
+    refine ⟨cdEmbedUp k (o1 : CD Int 3), cdEmbedUp k (o2 : CD Int 3), cdEmbedUp k (o4 : CD Int 3), fun h => habc ?_⟩
+    rw [← cdEmbedUp_mul, ← cdEmbedUp_mul, ← cdEmbedUp_mul, ← cdEmbedUp_mul] at h
+    exact cdEmbedUp_injective k h
+  · intro hnorm
+    have hle := (hurwitz_cd_norm_dichotomy n).mp hnorm
+    omega
 
 end IdentityGenerator.CayleyDickson

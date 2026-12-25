@@ -1210,4 +1210,175 @@ theorem cayley_orthogonal_embedding {G : Type} (grp : FinGroup G) :
     rw [List.map_map] at hmap_perm
     exact ringSum_perm hmap_perm
 
+/-! ## 4. `G₂` Stabilizer Chain (`G₂ ⊃ SU(3) ⊃ SU(2) ≅ S³ ⊃ {1}`) -/
+
+def G2Stab_u (φ : OctonionAut Int) : Prop := φ.toFun o1 = o1
+def G2Stab_uv (φ : OctonionAut Int) : Prop := φ.toFun o1 = o1 ∧ φ.toFun o2 = o2
+def G2Stab_uvp (φ : OctonionAut Int) : Prop :=
+  φ.toFun o1 = o1 ∧ φ.toFun o2 = o2 ∧ φ.toFun o4 = o4
+
+/-- Every `φ` in the `SU(2)` stabilizer `G2Stab_uv` fixes the quaternion frame `(1, o1, o2, o3)`
+    pointwise and maps `o4` strictly into the orthogonal `4D` `S³` kernel. -/
+theorem G2Stab_uv_action (φ : OctonionAut Int) (hφ : G2Stab_uv φ) :
+    φ.toFun cdOne = cdOne ∧
+    φ.toFun o1 = o1 ∧
+    φ.toFun o2 = o2 ∧
+    φ.toFun o3 = o3 ∧
+    cdRe (φ.toFun o4) = 0 ∧
+    cdNormSq (φ.toFun o4) = 1 ∧
+    cdDot (φ.toFun o4) o1 = 0 ∧
+    cdDot (φ.toFun o4) o2 = 0 ∧
+    cdDot (φ.toFun o4) o3 = 0 := by
+  have h1 := hφ.1
+  have h2 := hφ.2
+  have ho3 : (o3 : CD Int 3) = cdMul o1 o2 := by decide
+  have h3 : φ.toFun o3 = o3 := by rw [ho3, φ.map_mul, h1, h2]
+  have h4rn := octonionAut_preserves_re_and_normSq_int φ o4
+  have h4re : cdRe (φ.toFun o4) = 0 := h4rn.1.trans (by decide)
+  have h4nm : cdNormSq (φ.toFun o4) = 1 := h4rn.2.trans (by decide)
+  have hd1 : cdDot (φ.toFun o4) o1 = 0 := by
+    rw [← h1, octonionAut_preserves_dot_int φ o4 o1]; decide
+  have hd2 : cdDot (φ.toFun o4) o2 = 0 := by
+    rw [← h2, octonionAut_preserves_dot_int φ o4 o2]; decide
+  have hd3 : cdDot (φ.toFun o4) o3 = 0 := by
+    rw [← h3, octonionAut_preserves_dot_int φ o4 o3]; decide
+  exact ⟨φ.map_one, h1, h2, h3, h4re, h4nm, hd1, hd2, hd3⟩
+
+/-- Fixing the full perpendicular triple `(o1, o2, o4)` collapses `G₂` uniquely to the identity. -/
+theorem G2Stab_uvp_is_identity (φ : OctonionAut Int) (hφ : G2Stab_uvp φ) :
+    ∀ x : CD Int 3, φ.toFun x = x := by
+  let idAut : OctonionAut Int :=
+    { toFun := id, invFun := id, left_inv := fun _ => rfl, right_inv := fun _ => rfl,
+      map_one := rfl, map_add := fun _ _ => rfl, map_scale := fun _ _ => rfl, map_mul := fun _ _ => rfl }
+  exact octonionAut_ext_on_triple φ idAut hφ.1 hφ.2.1 hφ.2.2
+
+/-! ### Projection 5: Isometric Embedding of Every Finite-Dimensional Space (`R^m ↪ CD R m`) -/
+
+def pow2Dot {R : Type} [CommRing R] : (k : Nat) → (Fin (2 ^ k) → R) → (Fin (2 ^ k) → R) → R
+  | 0, v, w => v ⟨0, by decide⟩ * w ⟨0, by decide⟩
+  | k + 1, v, w =>
+      let vL : Fin (2 ^ k) → R := fun i => v ⟨i.val, by have := i.isLt; rw [Nat.pow_succ]; omega⟩
+      let vR : Fin (2 ^ k) → R := fun i => v ⟨i.val + 2 ^ k, by have := i.isLt; rw [Nat.pow_succ]; omega⟩
+      let wL : Fin (2 ^ k) → R := fun i => w ⟨i.val, by have := i.isLt; rw [Nat.pow_succ]; omega⟩
+      let wR : Fin (2 ^ k) → R := fun i => w ⟨i.val + 2 ^ k, by have := i.isLt; rw [Nat.pow_succ]; omega⟩
+      pow2Dot k vL wL + pow2Dot k vR wR
+
+def vecToCD {R : Type} : (k : Nat) → (Fin (2 ^ k) → R) → CD R k
+  | 0, v => v ⟨0, by decide⟩
+  | k + 1, v =>
+      (vecToCD k (fun i => v ⟨i.val, by have := i.isLt; rw [Nat.pow_succ]; omega⟩),
+       vecToCD k (fun i => v ⟨i.val + 2 ^ k, by have := i.isLt; rw [Nat.pow_succ]; omega⟩))
+
+def cdToVec {R : Type} : (k : Nat) → CD R k → (Fin (2 ^ k) → R)
+  | 0, x => fun _ => x
+  | k + 1, (a, b) => fun i =>
+      if h : i.val < 2 ^ k then
+        cdToVec k a ⟨i.val, h⟩
+      else
+        cdToVec k b ⟨i.val - 2 ^ k, by
+          have hlt : i.val < 2 ^ k * 2 := by simpa [Nat.pow_succ] using i.isLt
+          omega⟩
+
+theorem vecToCD_cdToVec {R : Type} : (k : Nat) → (x : CD R k) → vecToCD k (cdToVec k x) = x
+  | 0, _ => rfl
+  | k + 1, (a, b) => by
+      simp only [vecToCD, cdToVec, Prod.mk.injEq]
+      constructor
+      · have hL : (fun i : Fin (2 ^ k) =>
+            if h : i.val < 2 ^ k then cdToVec k a ⟨i.val, h⟩
+            else cdToVec k b ⟨i.val - 2 ^ k, by have := i.isLt; omega⟩) = cdToVec k a := by
+          funext i; simp [i.isLt]
+        rw [hL]; exact vecToCD_cdToVec k a
+      · have hR : (fun i : Fin (2 ^ k) =>
+            if h : i.val + 2 ^ k < 2 ^ k then cdToVec k a ⟨i.val + 2 ^ k, h⟩
+            else cdToVec k b ⟨i.val + 2 ^ k - 2 ^ k, by have := i.isLt; omega⟩) = cdToVec k b := by
+          funext ⟨j, hj⟩
+          have hnot : ¬ (j + 2 ^ k < 2 ^ k) := by omega
+          simp only [hnot, ↓reduceDIte, Nat.add_sub_cancel]
+        rw [hR]; exact vecToCD_cdToVec k b
+
+theorem cdToVec_vecToCD {R : Type} :
+    (k : Nat) → (v : Fin (2 ^ k) → R) → cdToVec k (vecToCD k v) = v
+  | 0, v => by
+      funext ⟨j, hj⟩
+      have : j = 0 := by omega
+      subst this; rfl
+  | k + 1, v => by
+      funext ⟨j, hj⟩
+      simp only [vecToCD, cdToVec]
+      split
+      · next h =>
+          exact congrFun (cdToVec_vecToCD k (fun i => v ⟨i.val, by have := i.isLt; rw [Nat.pow_succ]; omega⟩)) ⟨j, h⟩
+      · next h =>
+          have hj' : j - 2 ^ k < 2 ^ k := by
+            have hlt : j < 2 ^ k * 2 := by simpa [Nat.pow_succ] using hj
+            omega
+          have ih := congrFun (cdToVec_vecToCD k (fun i => v ⟨i.val + 2 ^ k, by have := i.isLt; rw [Nat.pow_succ]; omega⟩)) ⟨j - 2 ^ k, hj'⟩
+          rw [ih]; congr 1; apply Fin.ext; dsimp; omega
+
+theorem vecToCD_add {R : Type} [CommRing R] :
+    (k : Nat) → (v w : Fin (2 ^ k) → R) →
+      vecToCD k (fun i => v i + w i) = cdAdd (vecToCD k v) (vecToCD k w)
+  | 0, _, _ => rfl
+  | k + 1, v, w => by
+      simp only [vecToCD, cdAdd, Prod.mk.injEq]
+      exact ⟨vecToCD_add k _ _, vecToCD_add k _ _⟩
+
+theorem vecToCD_scale {R : Type} [CommRing R] :
+    (k : Nat) → (s : R) → (v : Fin (2 ^ k) → R) →
+      vecToCD k (fun i => s * v i) = cdScale s (vecToCD k v)
+  | 0, _, _ => rfl
+  | k + 1, s, v => by
+      simp only [vecToCD, cdScale, Prod.mk.injEq]
+      exact ⟨vecToCD_scale k s _, vecToCD_scale k s _⟩
+
+theorem vecToCD_dot {R : Type} [CommRing R] :
+    (k : Nat) → (v w : Fin (2 ^ k) → R) →
+      cdDot (vecToCD k v) (vecToCD k w) = pow2Dot k v w
+  | 0, _, _ => rfl
+  | k + 1, v, w => by
+      simp only [vecToCD, cdDot, pow2Dot]
+      rw [vecToCD_dot k, vecToCD_dot k]
+
+theorem le_two_pow (m : Nat) : m ≤ 2 ^ m := by
+  induction m with
+  | zero => decide
+  | succ k ih =>
+      rw [Nat.pow_succ]
+      have hpos : 1 ≤ 2 ^ k := Nat.one_le_two_pow
+      omega
+
+def embedRm {R : Type} [CommRing R] (m : Nat) (v : Fin m → R) : CD R m :=
+  vecToCD m (fun i => if h : i.val < m then v ⟨i.val, h⟩ else 0)
+
+/-- **Universal Finite-Dimensional Euclidean Embedding Theorem (`R^m ↪ CD R m`):**
+    Every `m`-dimensional vector space `R^m` embeds linearly, injectively, and
+    isometrically into the Cayley–Dickson tower `CD R m`. -/
+theorem embedRm_linear_injective_isometric {R : Type} [CommRing R] (m : Nat) :
+    (∀ v w : Fin m → R, embedRm m (fun i => v i + w i) = cdAdd (embedRm m v) (embedRm m w)) ∧
+    (∀ (s : R) (v : Fin m → R), embedRm m (fun i => s * v i) = cdScale s (embedRm m v)) ∧
+    (∀ v w : Fin m → R, embedRm m v = embedRm m w → v = w) ∧
+    (∀ v w : Fin m → R,
+      cdDot (embedRm m v) (embedRm m w) =
+        pow2Dot m (fun i => if h : i.val < m then v ⟨i.val, h⟩ else 0)
+                  (fun i => if h : i.val < m then w ⟨i.val, h⟩ else 0)) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro v w
+    unfold embedRm; rw [← vecToCD_add]
+    congr 1; funext i; split <;> grind
+  · intro s v
+    unfold embedRm; rw [← vecToCD_scale]
+    congr 1; funext i; split <;> grind
+  · intro v w heq
+    have hvec := congrArg (cdToVec m) heq
+    unfold embedRm at hvec
+    rw [cdToVec_vecToCD, cdToVec_vecToCD] at hvec
+    funext ⟨j, hj⟩
+    have hj2 : j < 2 ^ m := Nat.lt_of_lt_of_le hj (le_two_pow m)
+    have hv := congrFun hvec ⟨j, hj2⟩
+    simp only [hj, ↓reduceDIte] at hv
+    exact hv
+  · intro v w
+    exact vecToCD_dot m _ _
+
 end IdentityGenerator.G2AndProjections

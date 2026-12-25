@@ -6,9 +6,10 @@ Mathlib, zero custom axioms), this file formalizes the two mirrored operational
 laws at the base of the program:
 
 1. **Law 1 (Existence is Interaction):** Whatever cannot connect to an observer
-   by any finite chain of interactions is strictly unobservable; defining
-   operational existence by interaction reachability closes reality into a
-   single connected web (no isolated Platonic realm, no external vantage point).
+   (a fixed reference / measurement apparatus inside the world) by any finite
+   chain of interactions is strictly unobservable; defining operational existence
+   by interaction reachability closes reality into a single connected web (no
+   isolated Platonic realm, no external vantage point).
 2. **Law 2 (Coherence Requires Directionality):** Static self-negation is
    impossible (`¬(P ↔ ¬P)`), and any frozen self-encoding hits Lawvere's
    diagonal wall. Introducing a directed step (`t → t + 1`) resolves the Liar
