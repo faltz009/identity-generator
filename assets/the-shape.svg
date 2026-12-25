@@ -1,0 +1,224 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1760 1000" width="1760" height="1000" font-family="DejaVu Sans, Inter, Helvetica, Arial, sans-serif">
+  <defs>
+    <!-- Subtle background gradient -->
+    <radialGradient id="bgGlow" cx="30%" cy="52%" r="55%">
+      <stop offset="0%" stop-color="#132238" stop-opacity="1"/>
+      <stop offset="55%" stop-color="#0D1526" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#080D18" stop-opacity="1"/>
+    </radialGradient>
+
+    <!-- Shell fills (concentric onion depth) -->
+    <radialGradient id="s15Fill" cx="50%" cy="50%" r="50%">
+      <stop offset="72%" stop-color="#F59E0B" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.14"/>
+    </radialGradient>
+    <radialGradient id="s7Fill" cx="50%" cy="50%" r="50%">
+      <stop offset="68%" stop-color="#A78BFA" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#8B5CF6" stop-opacity="0.18"/>
+    </radialGradient>
+    <radialGradient id="s3Fill" cx="50%" cy="50%" r="50%">
+      <stop offset="60%" stop-color="#FBBF24" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.22"/>
+    </radialGradient>
+    <radialGradient id="s1Fill" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0.28"/>
+    </radialGradient>
+
+    <!-- Arrow markers -->
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#F59E0B"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1760" height="1000" fill="url(#bgGlow)"/>
+
+  <!-- Subtle architectural grid -->
+  <g stroke="#18243A" stroke-width="1" opacity="0.55">
+    <line x1="0" y1="100" x2="1760" y2="100"/>
+    <line x1="0" y1="200" x2="1760" y2="200"/>
+    <line x1="0" y1="300" x2="1760" y2="300"/>
+    <line x1="0" y1="400" x2="1760" y2="400"/>
+    <line x1="0" y1="500" x2="1760" y2="500"/>
+    <line x1="0" y1="600" x2="1760" y2="600"/>
+    <line x1="0" y1="700" x2="1760" y2="700"/>
+    <line x1="0" y1="800" x2="1760" y2="800"/>
+    <line x1="0" y1="900" x2="1760" y2="900"/>
+    <line x1="160" y1="0" x2="160" y2="1000"/>
+    <line x1="320" y1="0" x2="320" y2="1000"/>
+    <line x1="480" y1="0" x2="480" y2="1000"/>
+    <line x1="640" y1="0" x2="640" y2="1000"/>
+    <line x1="800" y1="0" x2="800" y2="1000"/>
+    <line x1="960" y1="0" x2="960" y2="1000"/>
+    <line x1="1120" y1="0" x2="1120" y2="1000"/>
+    <line x1="1280" y1="0" x2="1280" y2="1000"/>
+    <line x1="1440" y1="0" x2="1440" y2="1000"/>
+    <line x1="1600" y1="0" x2="1600" y2="1000"/>
+  </g>
+
+  <!-- Title Bar -->
+  <text x="58" y="54" fill="#F8FAFC" font-size="28" font-weight="700" letter-spacing="1.8">THE IDENTITY GENERATOR</text>
+  <text x="58" y="82" fill="#94A3B8" font-size="14.5">Concentric Hopf Fibration Tower — One closed perpendicular pair scaling from distinction (S¹) to observable reality (S¹⁵)</text>
+  <line x1="58" y1="98" x2="1702" y2="98" stroke="#1E293B" stroke-width="1.5"/>
+
+  <!-- ================================================================== -->
+  <!-- LEFT SIDE: THE CONCENTRIC HOPF ONION (cx = 470, cy = 515)          -->
+  <!-- ================================================================== -->
+
+  <!-- Shell 4: S15 (16D Sedenions) — r = 365 -->
+  <circle cx="470" cy="515" r="365" fill="url(#s15Fill)" stroke="#F59E0B" stroke-width="2.6"/>
+  <circle cx="470" cy="515" r="355" fill="none" stroke="#F59E0B" stroke-width="0.9" stroke-dasharray="6,6" opacity="0.55"/>
+
+  <!-- 1/2 Balance Equator across S15 -->
+  <line x1="105" y1="515" x2="835" y2="515" stroke="#F59E0B" stroke-width="1.6" stroke-dasharray="7,5" opacity="0.75"/>
+  <rect x="116" y="484" width="114" height="22" rx="4" fill="#0B1220" stroke="#F59E0B" stroke-width="1" opacity="0.95"/>
+  <text x="173" y="499" fill="#FCD34D" font-size="11.5" font-weight="700" text-anchor="middle">1/2 EQUATOR</text>
+
+  <!-- Shell 3: S7 (8D Octonions — Platonic Space) — r = 262 -->
+  <circle cx="470" cy="515" r="262" fill="url(#s7Fill)" stroke="#A78BFA" stroke-width="2.4"/>
+
+  <!-- Spin(8) Triality Triangle subtly inscribed inside S7 -->
+  <polygon points="470,267 255,639 685,639" fill="none" stroke="#C4B5FD" stroke-width="1.2" stroke-dasharray="4,5" opacity="0.5"/>
+  <circle cx="470" cy="267" r="4.5" fill="#C4B5FD"/>
+  <circle cx="255" cy="639" r="4.5" fill="#C4B5FD"/>
+  <circle cx="685" cy="639" r="4.5" fill="#C4B5FD"/>
+  <text x="242" y="657" fill="#C4B5FD" font-size="11.5" text-anchor="end">8₊</text>
+  <text x="698" y="657" fill="#C4B5FD" font-size="11.5" text-anchor="start">8₋</text>
+  <text x="486" y="271" fill="#C4B5FD" font-size="11">8ᵥ (Triality)</text>
+
+  <!-- Shell 2: S3 (4D Quaternions — 3+1 Spacetime) — r = 162 -->
+  <circle cx="470" cy="515" r="162" fill="url(#s3Fill)" stroke="#FBBF24" stroke-width="2.4"/>
+  <!-- Nested Hopf torus ellipses inside S3 -->
+  <ellipse cx="470" cy="515" rx="162" ry="52" fill="none" stroke="#FBBF24" stroke-width="1.1" opacity="0.45"/>
+  <ellipse cx="470" cy="515" rx="52" ry="162" fill="none" stroke="#FBBF24" stroke-width="1.1" opacity="0.45"/>
+  <!-- 45-degree Light Cone line inside S3 -->
+  <line x1="356" y1="629" x2="584" y2="401" stroke="#FDE68A" stroke-width="1.4" stroke-dasharray="4,3" opacity="0.8"/>
+  <text x="558" y="421" fill="#FDE68A" font-size="11" font-weight="600">45° (c=1)</text>
+
+  <!-- Shell 1 (Core): S1 (2D Complex — Minimal Distinction) — r = 68 -->
+  <circle cx="470" cy="515" r="68" fill="url(#s1Fill)" stroke="#38BDF8" stroke-width="3"/>
+  <!-- Strictly perpendicular axes (1 and i) + 90-degree square marker -->
+  <line x1="402" y1="515" x2="538" y2="515" stroke="#7DD3FC" stroke-width="1.8"/>
+  <line x1="470" y1="447" x2="470" y2="583" stroke="#7DD3FC" stroke-width="1.8"/>
+  <polyline points="470,501 484,501 484,515" fill="none" stroke="#E0F2FE" stroke-width="1.6"/>
+  <text x="524" y="509" fill="#E0F2FE" font-size="12.5" font-weight="700">1</text>
+  <text x="477" y="464" fill="#E0F2FE" font-size="12.5" font-weight="700">i</text>
+  <text x="409" y="509" fill="#7DD3FC" font-size="12">-1</text>
+  <text x="476" y="576" fill="#7DD3FC" font-size="12">-i</text>
+
+  <!-- Shell labels cleanly placed at top arc of each concentric ring -->
+  <rect x="372" y="135" width="196" height="26" rx="5" fill="#0B1220" stroke="#F59E0B" stroke-width="1.2"/>
+  <text x="470" y="152" fill="#FCD34D" font-size="13" font-weight="700" text-anchor="middle">S¹⁵ (16D) · SEDENIONS</text>
+
+  <rect x="378" y="236" width="184" height="24" rx="5" fill="#0B1220" stroke="#A78BFA" stroke-width="1.2"/>
+  <text x="470" y="252" fill="#DDD6FE" font-size="12.5" font-weight="700" text-anchor="middle">S⁷ (8D) · PLATONIC</text>
+
+  <rect x="382" y="338" width="176" height="24" rx="5" fill="#0B1220" stroke="#FBBF24" stroke-width="1.2"/>
+  <text x="470" y="354" fill="#FEF08A" font-size="12.5" font-weight="700" text-anchor="middle">S³ (3+1) · SPACETIME</text>
+
+  <rect x="424" y="591" width="92" height="22" rx="4" fill="#0B1220" stroke="#38BDF8" stroke-width="1.2"/>
+  <text x="470" y="606" fill="#BAE6FD" font-size="12" font-weight="700" text-anchor="middle">S¹ (1 ⊥ i)</text>
+
+  <!-- ================================================================== -->
+  <!-- COMPLEMENTARY DOUBLE OBSERVER (A ⊥ A') & UPPER LOOP BACK INTO S3   -->
+  <!-- ================================================================== -->
+
+  <!-- Observer A (-135°) & Partner A' (-45°) — 90° apart -->
+  <line x1="470" y1="515" x2="212" y2="773" stroke="#F59E0B" stroke-width="1.4" stroke-dasharray="4,4" opacity="0.65"/>
+  <line x1="470" y1="515" x2="728" y2="773" stroke="#38BDF8" stroke-width="1.4" stroke-dasharray="4,4" opacity="0.65"/>
+
+  <!-- Observer A node -->
+  <circle cx="212" cy="773" r="10" fill="#0B1220" stroke="#F59E0B" stroke-width="2.5"/>
+  <circle cx="212" cy="773" r="4" fill="#FCD34D"/>
+  <text x="194" y="796" fill="#FCD34D" font-size="13" font-weight="700" text-anchor="end">Observer A = (u, v)</text>
+  <text x="194" y="813" fill="#94A3B8" font-size="11.5" text-anchor="end">blind to ker(A) ≅ S³</text>
+
+  <!-- Observer A' node (90° orthogonal!) -->
+  <circle cx="728" cy="773" r="10" fill="#0B1220" stroke="#38BDF8" stroke-width="2.5"/>
+  <circle cx="728" cy="773" r="4" fill="#7DD3FC"/>
+  <text x="744" y="805" fill="#7DD3FC" font-size="13" font-weight="700" text-anchor="start">Partner A' = (u, -v)</text>
+  <text x="744" y="822" fill="#94A3B8" font-size="11.5" text-anchor="start">sees ker(A) at 100%</text>
+
+  <!-- 90° Orthogonality Arc between A and A' -->
+  <path d="M 380 868 Q 470 904 560 868" fill="none" stroke="#E2E8F0" stroke-width="1.6" stroke-dasharray="4,3"/>
+  <rect x="412" y="870" width="116" height="22" rx="4" fill="#0B1220" stroke="#64748B" stroke-width="1"/>
+  <text x="470" y="885" fill="#F8FAFC" font-size="11.5" font-weight="700" text-anchor="middle">A ⊥ A' (90°)</text>
+
+  <!-- Sweeping Upper-Loop Return Arrow (G2 folding S15 blind spots back into S3!) -->
+  <path d="M 205 760 C 125 655, 195 545, 312 528" fill="none" stroke="#F59E0B" stroke-width="2.3" marker-end="url(#arrowAmber)"/>
+  <rect x="122" y="576" width="108" height="36" rx="5" fill="#0B1220" stroke="#F59E0B" stroke-width="1.1"/>
+  <text x="176" y="591" fill="#FCD34D" font-size="11.5" font-weight="700" text-anchor="middle">G₂ Upper Loop</text>
+  <text x="176" y="606" fill="#CBD5E1" font-size="10.5" text-anchor="middle">folds back → S³</text>
+
+  <!-- ================================================================== -->
+  <!-- LEADER LINES FROM EACH ONION SHELL TO ITS EXPLANATION CARD         -->
+  <!-- ================================================================== -->
+  <!-- S15 leader -->
+  <polyline points="758,284 868,195 945,195" fill="none" stroke="#F59E0B" stroke-width="1.8" opacity="0.9"/>
+  <circle cx="758" cy="284" r="4.5" fill="#F59E0B"/>
+  <!-- S7 leader -->
+  <polyline points="708,408 868,395 945,395" fill="none" stroke="#A78BFA" stroke-width="1.8" opacity="0.9"/>
+  <circle cx="708" cy="408" r="4.5" fill="#A78BFA"/>
+  <!-- S3 leader -->
+  <polyline points="622,572 868,588 945,588" fill="none" stroke="#FBBF24" stroke-width="1.8" opacity="0.9"/>
+  <circle cx="622" cy="572" r="4.5" fill="#FBBF24"/>
+  <!-- S1 leader (routed cleanly above Partner A' label!) -->
+  <polyline points="528,550 845,738 945,738" fill="none" stroke="#38BDF8" stroke-width="1.8" opacity="0.9"/>
+  <circle cx="528" cy="550" r="4.5" fill="#38BDF8"/>
+
+  <!-- ================================================================== -->
+  <!-- RIGHT SIDE: 4 EXPLANATION CARDS (x = 945, w = 757)                 -->
+  <!-- ================================================================== -->
+
+  <!-- Card 4: S15 (Outer Shell) -->
+  <rect x="945" y="120" width="757" height="168" rx="10" fill="#0F172A" stroke="#F59E0B" stroke-width="1.8"/>
+  <rect x="945" y="120" width="8" height="168" rx="3" fill="#F59E0B"/>
+  <text x="970" y="148" fill="#FCD34D" font-size="16.5" font-weight="700">4. S¹⁵ (16D) — Observable Reality &amp; Complementarity</text>
+  <text x="970" y="170" fill="#94A3B8" font-size="12">Hopf: S⁷ ↪ S¹⁵ → S⁸   ·   Zero-divisor space: S³ ↪ G₂ → Z(𝕊) (11D)   ·   Bott mod 8 closure</text>
+  <text x="970" y="197" fill="#E2E8F0" font-size="13">Single observers finally hit blind spots (A·X = 0) — strictly on the 1/2 equator (‖u‖² = ‖v‖²).</text>
+  <text x="970" y="219" fill="#E2E8F0" font-size="13">Opposite (-A) stays blind; turning 90° to A' = (u, -v) recovers 100%: ‖AX‖² + ‖A'X‖² = 2‖A‖²‖X‖².</text>
+  <text x="970" y="241" fill="#E2E8F0" font-size="13">Every blind spot hides an intact S³ (3+1) world (16 = 8 + 4 + 4), woven by G₂ ⊃ SU(3) ⊃ SU(2) ⊃ U(1).</text>
+  <text x="970" y="267" fill="#FDE68A" font-size="12.5" font-weight="600">Qualitative tower finishes here: above 16D, 2ⁿ⁻³ orthogonal observers repeat the same rule forever.</text>
+
+  <!-- Card 3: S7 (Platonic Space) -->
+  <rect x="945" y="312" width="757" height="168" rx="10" fill="#0F172A" stroke="#A78BFA" stroke-width="1.8"/>
+  <rect x="945" y="312" width="8" height="168" rx="3" fill="#A78BFA"/>
+  <text x="970" y="340" fill="#DDD6FE" font-size="16.5" font-weight="700">3. S⁷ (8D) — The Platonic Space / Where Numbers Live</text>
+  <text x="970" y="362" fill="#94A3B8" font-size="12">Hopf: S³ ↪ S⁷ → S⁴   ·   Hurwitz ceiling (n ≤ 3)   ·   Symmetry: G₂ (14D) &amp; Spin(8) Triality</text>
+  <text x="970" y="389" fill="#E2E8F0" font-size="13">Numbers and mathematical forms do not float outside reality — they live right here, wrapping S³.</text>
+  <text x="970" y="411" fill="#E2E8F0" font-size="13">Grouping history matters ((ab)c ≠ a(bc)), yet single-observer coherence still has zero blind spots.</text>
+  <text x="970" y="433" fill="#E2E8F0" font-size="13">Unique dimension in mathematics with Spin(8) Triality: observer, observed, and interaction</text>
+  <text x="970" y="455" fill="#DDD6FE" font-size="13" font-weight="600">(8₊, 8₋, 8ᵥ) cycle interchangeably — the geometric home of the Platonic realm / Ruliad.</text>
+
+  <!-- Card 2: S3 (Physical Spacetime) -->
+  <rect x="945" y="504" width="757" height="168" rx="10" fill="#0F172A" stroke="#FBBF24" stroke-width="1.8"/>
+  <rect x="945" y="504" width="8" height="168" rx="3" fill="#FBBF24"/>
+  <text x="970" y="532" fill="#FEF08A" font-size="16.5" font-weight="700">2. S³ (3 + 1) — Physical Spacetime (Us)</text>
+  <text x="970" y="554" fill="#94A3B8" font-size="12">Hopf: S¹ ↪ S³ → S²   ·   Double cover: SU(2) → SO(3)   ·   45° Light Cone: w² = ‖v‖² = 1/2</text>
+  <text x="970" y="581" fill="#E2E8F0" font-size="13">3 perpendicular axes for spatial interaction (order matters: ab ≠ ba) + 1 scalar axis for time (w).</text>
+  <text x="970" y="603" fill="#E2E8F0" font-size="13">Largest space where a single sequential observer can compose events unambiguously (associative).</text>
+  <text x="970" y="625" fill="#E2E8F0" font-size="13">Run as a process (Cₜ = Cₜ₋₁·gₜ): Identity (1) becomes the universal equilibrium model (Zeroth Law /</text>
+  <text x="970" y="647" fill="#FEF08A" font-size="13" font-weight="600">Geometric Prediction Error); causal horizon balance recovers Einstein's field equations.</text>
+
+  <!-- Card 1: S1 (Core Minimal Distinction) -->
+  <rect x="945" y="696" width="757" height="184" rx="10" fill="#0F172A" stroke="#38BDF8" stroke-width="1.8"/>
+  <rect x="945" y="696" width="8" height="184" rx="3" fill="#38BDF8"/>
+  <text x="970" y="724" fill="#BAE6FD" font-size="16.5" font-weight="700">1. S¹ (2D) — Minimal Distinction &amp; Shape of Numbers</text>
+  <text x="970" y="746" fill="#94A3B8" font-size="12">Generator: Quarter-Turn J (J² = -I, J⁴ = I)   ·   Loop: eⁱᶿ (π₁(S¹) = ℤ)   ·   Unknot / U(1)</text>
+  <text x="970" y="773" fill="#E2E8F0" font-size="13">Fix a reference, move perpendicularly, close in space — external scale drops out (scale-invariant).</text>
+  <text x="970" y="795" fill="#E2E8F0" font-size="13">1D binary (S⁰) hides perpendicularity + exp (2ᵏ) and collides (0,0)=(1,1) (trapped in XOR parity).</text>
+  <text x="970" y="817" fill="#E2E8F0" font-size="13">J² = -1 breaks symmetry cleanly: Re(Jᵃ·Jᵇ) &lt; 0 IS AND/NAND → generates EVERY operation.</text>
+  <text x="970" y="839" fill="#BAE6FD" font-size="13" font-weight="600">Completed laps count integers (1, 2, 3…); irreducible loops are primes; 1/2 unitary scale = ζ edge.</text>
+  <text x="970" y="863" fill="#94A3B8" font-size="12">Machine-verified in pure Lean 4 core (zero Mathlib, zero sorry, zero custom axioms · 244 theorems).</text>
+
+  <!-- ================================================================== -->
+  <!-- BOTTOM SUMMARY BAR: THE CLOSED LOOP FROM FLOOR TO CEILING          -->
+  <!-- ================================================================== -->
+  <rect x="58" y="922" width="1644" height="52" rx="8" fill="#0F172A" stroke="#334155" stroke-width="1.4"/>
+  <text x="880" y="953" fill="#F8FAFC" font-size="14" font-weight="600" text-anchor="middle">
+    <tspan fill="#38BDF8">FLOOR (2D):</tspan> one object splits into two perpendicular axes (1 ⊥ i)
+    <tspan fill="#64748B">     ⟶     </tspan>
+    <tspan fill="#FBBF24">CEILING (16D):</tspan> one reality splits into two perpendicular observers (A ⊥ A') folding back onto S³
+  </text>
+</svg>
