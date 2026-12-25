@@ -1,0 +1,730 @@
+/-!
+# Layer 3 — The Finite Inductive Cayley–Dickson Tower & Exact Hurwitz Dichotomy
+
+A 3-line inductive generator `CD R : Nat → Type` unpacks the entire tower of
+doubled algebras from any commutative ring `R`:
+- `CD R 0 = R` (Reals,       dim 1,  `S⁰`)
+- `CD R 1 = C` (Complex,     dim 2,  `S¹`)
+- `CD R 2 = H` (Quaternions, dim 4,  `S³`)
+- `CD R 3 = O` (Octonions,   dim 8,  `S⁷`)
+- `CD R 4 = S` (Sedenions,   dim 16, `S¹⁵`)
+- `CD R 5 = P` (Pathions,    dim 32, `S³¹`) ...
+
+Every universal identity (conjugate involution, anti-automorphism `conj(xy) = conj(y) conj(x)`,
+parallelogram law, subalgebra embedding) is proved by induction for ALL `n : Nat`.
+Then we prove the exact breakdown ladder and the sharp Hurwitz dichotomy over `Int`:
+- `CD Int n` is norm-preserving (`‖xy‖² = ‖x‖²‖y‖²`) **if and only if** `n ≤ 3`
+- `CD Int n` has no zero divisors (`xy = 0 → x = 0 ∨ y = 0`) **if and only if** `n ≤ 3`
+-/
+
+namespace IdentityGenerator.CayleyDickson
+
+open Lean.Grind
+
+/-! ## 1. The 3-Line Inductive Generator -/
+
+/-- The entire Cayley–Dickson tower generated inductively from a base ring `R`. -/
+abbrev CD (R : Type) : Nat → Type
+  | 0     => R
+  | n + 1 => CD R n × CD R n
+
+/-- Algebraic dimension at level `n`: `1, 2, 4, 8, 16, 32, ...`. -/
+def cdDim : Nat → Nat
+  | 0     => 1
+  | n + 1 => 2 * cdDim n
+
+theorem cdDim_eq_pow (n : Nat) : cdDim n = 2 ^ n := by
+  induction n with
+  | zero => rfl
+  | succ k ih =>
+      simp only [cdDim, ih, Nat.pow_succ]
+      omega
+
+/-! ## 2. Universal Recursive Operations for All `n : Nat` -/
+
+def cdZero {R : Type} [CommRing R] : {n : Nat} → CD R n
+  | 0     => 0
+  | _ + 1 => (cdZero, cdZero)
+
+def cdOne {R : Type} [CommRing R] : {n : Nat} → CD R n
+  | 0     => 1
+  | _ + 1 => (cdOne, cdZero)
+
+def cdNeg {R : Type} [CommRing R] : {n : Nat} → CD R n → CD R n
+  | 0,     x      => -x
+  | _ + 1, (a, b) => (cdNeg a, cdNeg b)
+
+def cdAdd {R : Type} [CommRing R] : {n : Nat} → CD R n → CD R n → CD R n
+  | 0,     x,      y      => x + y
+  | _ + 1, (a, b), (c, d) => (cdAdd a c, cdAdd b d)
+
+def cdSub {R : Type} [CommRing R] : {n : Nat} → CD R n → CD R n → CD R n
+  | 0,     x,      y      => x - y
+  | _ + 1, (a, b), (c, d) => (cdSub a c, cdSub b d)
+
+def cdScale {R : Type} [CommRing R] (s : R) : {n : Nat} → CD R n → CD R n
+  | 0,     x      => s * x
+  | _ + 1, (a, b) => (cdScale s a, cdScale s b)
+
+def cdConj {R : Type} [CommRing R] : {n : Nat} → CD R n → CD R n
+  | 0,     x      => x
+  | _ + 1, (a, b) => (cdConj a, cdNeg b)
+
+/-- Standard Cayley–Dickson multiplication (Schafer / Baez / Biss–Dugger–Isaksen):
+    `(a, b) * (c, d) = (ac - d̄ b,  da + b c̄)`. -/
+def cdMul {R : Type} [CommRing R] : {n : Nat} → CD R n → CD R n → CD R n
+  | 0,     x,      y      => x * y
+  | _ + 1, (a, b), (c, d) =>
+      (cdSub (cdMul a c) (cdMul (cdConj d) b),
+       cdAdd (cdMul d a) (cdMul b (cdConj c)))
+
+def cdDot {R : Type} [CommRing R] : {n : Nat} → CD R n → CD R n → R
+  | 0,     x,      y      => x * y
+  | _ + 1, (a, b), (c, d) => cdDot a c + cdDot b d
+
+def cdNormSq {R : Type} [CommRing R] : {n : Nat} → CD R n → R
+  | 0,     x      => x * x
+  | _ + 1, (a, b) => cdNormSq a + cdNormSq b
+
+def cdRe {R : Type} [CommRing R] : {n : Nat} → CD R n → R
+  | 0,     x      => x
+  | _ + 1, (a, _) => cdRe a
+
+/-- Canonical subalgebra embedding `CD R n ↪ CD R (n + 1)` via `x ↦ (x, 0)`. -/
+def cdEmbed {R : Type} [CommRing R] {n : Nat} (x : CD R n) : CD R (n + 1) :=
+  (x, cdZero)
+
+/-- Iterated subalgebra embedding `CD R n ↪ CD R (n + k)`. -/
+def cdEmbedUp {R : Type} [CommRing R] {n : Nat} : (k : Nat) → CD R n → CD R (n + k)
+  | 0,     x => x
+  | k + 1, x => cdEmbed (cdEmbedUp k x)
+
+/-- Purely imaginary predicate: `conj(x) = -x`. -/
+def cdIsImag {R : Type} [CommRing R] {n : Nat} (x : CD R n) : Prop :=
+  cdConj x = cdNeg x
+
+/-! ## 3. Universal Identities Proved by Induction for All `n : Nat` -/
+
+theorem cdAdd_comm {R : Type} [CommRing R] : {n : Nat} → (x y : CD R n) →
+    cdAdd x y = cdAdd y x
+  | 0, x, y => by simp only [cdAdd]; grind
+  | _ + 1, (a, b), (c, d) => by
+      simp only [cdAdd, cdAdd_comm a c, cdAdd_comm b d]
+
+theorem cdAdd_assoc {R : Type} [CommRing R] : {n : Nat} → (x y z : CD R n) →
+    cdAdd (cdAdd x y) z = cdAdd x (cdAdd y z)
+  | 0, x, y, z => by simp only [cdAdd]; grind
+  | _ + 1, (a, b), (c, d), (e, f) => by
+      simp only [cdAdd, cdAdd_assoc a c e, cdAdd_assoc b d f]
+
+theorem cdAdd_zero_left {R : Type} [CommRing R] : {n : Nat} → (x : CD R n) →
+    cdAdd cdZero x = x
+  | 0, x => by simp only [cdAdd, cdZero]; grind
+  | _ + 1, (a, b) => by
+      simp only [cdAdd, cdZero, cdAdd_zero_left a, cdAdd_zero_left b]
+
+theorem cdAdd_zero_right {R : Type} [CommRing R] : {n : Nat} → (x : CD R n) →
+    cdAdd x cdZero = x
+  | 0, x => by simp only [cdAdd, cdZero]; grind
+  | _ + 1, (a, b) => by
+      simp only [cdAdd, cdZero, cdAdd_zero_right a, cdAdd_zero_right b]
+
+theorem cdNeg_zero {R : Type} [CommRing R] : {n : Nat} →
+    cdNeg (cdZero : CD R n) = cdZero
+  | 0 => by simp only [cdNeg, cdZero]; grind
+  | _ + 1 => by simp only [cdNeg, cdZero, cdNeg_zero]
+
+theorem cdNeg_neg {R : Type} [CommRing R] : {n : Nat} → (x : CD R n) →
+    cdNeg (cdNeg x) = x
+  | 0, x => by simp only [cdNeg]; grind
+  | _ + 1, (a, b) => by simp only [cdNeg, cdNeg_neg a, cdNeg_neg b]
+
+theorem cdNeg_add {R : Type} [CommRing R] : {n : Nat} → (x y : CD R n) →
+    cdNeg (cdAdd x y) = cdAdd (cdNeg x) (cdNeg y)
+  | 0, x, y => by simp only [cdNeg, cdAdd]; grind
+  | _ + 1, (a, b), (c, d) => by
+      simp only [cdNeg, cdAdd, cdNeg_add a c, cdNeg_add b d]
+
+theorem cdSub_eq_add_neg {R : Type} [CommRing R] : {n : Nat} → (x y : CD R n) →
+    cdSub x y = cdAdd x (cdNeg y)
+  | 0, x, y => by simp only [cdSub, cdAdd, cdNeg]; grind
+  | _ + 1, (a, b), (c, d) => by
+      simp only [cdSub, cdAdd, cdNeg, cdSub_eq_add_neg a c, cdSub_eq_add_neg b d]
+
+theorem cdSub_zero_right {R : Type} [CommRing R] : {n : Nat} → (x : CD R n) →
+    cdSub x cdZero = x
+  | 0, x => by simp only [cdSub, cdZero]; grind
+  | _ + 1, (a, b) => by
+      simp only [cdSub, cdZero, cdSub_zero_right a, cdSub_zero_right b]
+
+theorem cdSub_self {R : Type} [CommRing R] : {n : Nat} → (x : CD R n) →
+    cdSub x x = cdZero
+  | 0, x => by simp only [cdSub, cdZero]; grind
+  | _ + 1, (a, b) => by
+      simp only [cdSub, cdZero, cdSub_self a, cdSub_self b]
+
+theorem cdAdd_neg_cancel {R : Type} [CommRing R] : {n : Nat} → (x : CD R n) →
+    cdAdd x (cdNeg x) = cdZero
+  | 0, x => by simp only [cdAdd, cdNeg, cdZero]; grind
+  | _ + 1, (a, b) => by
+      simp only [cdAdd, cdNeg, cdZero, cdAdd_neg_cancel a, cdAdd_neg_cancel b]
+
+theorem cdNeg_sub {R : Type} [CommRing R] : {n : Nat} → (x y : CD R n) →
+    cdNeg (cdSub x y) = cdSub y x
+  | 0, x, y => by simp only [cdNeg, cdSub]; grind
+  | _ + 1, (a, b), (c, d) => by
+      simp only [cdNeg, cdSub, cdNeg_sub a c, cdNeg_sub b d]
+
+theorem cdScale_add_left {R : Type} [CommRing R] (r s : R) : {n : Nat} → (x : CD R n) →
+    cdScale (r + s) x = cdAdd (cdScale r x) (cdScale s x)
+  | 0, x => by simp only [cdScale, cdAdd]; grind
+  | _ + 1, (a, b) => by
+      simp only [cdScale, cdAdd, cdScale_add_left r s a, cdScale_add_left r s b]
+
+theorem cdScale_add_right {R : Type} [CommRing R] (s : R) : {n : Nat} → (x y : CD R n) →
+    cdScale s (cdAdd x y) = cdAdd (cdScale s x) (cdScale s y)
+  | 0, x, y => by simp only [cdScale, cdAdd]; grind
+  | _ + 1, (a, b), (c, d) => by
+      simp only [cdScale, cdAdd, cdScale_add_right s a c, cdScale_add_right s b d]
+
+theorem cdScale_mul {R : Type} [CommRing R] (r s : R) : {n : Nat} → (x : CD R n) →
+    cdScale (r * s) x = cdScale r (cdScale s x)
+  | 0, x => by simp only [cdScale]; grind
+  | _ + 1, (a, b) => by
+      simp only [cdScale, cdScale_mul r s a, cdScale_mul r s b]
+
+theorem cdScale_one {R : Type} [CommRing R] : {n : Nat} → (x : CD R n) →
+    cdScale (1 : R) x = x
+  | 0, x => by simp only [cdScale]; grind
+  | _ + 1, (a, b) => by
+      simp only [cdScale, cdScale_one a, cdScale_one b]
+
+theorem cdScale_zero {R : Type} [CommRing R] : {n : Nat} → (x : CD R n) →
+    cdScale (0 : R) x = cdZero
+  | 0, x => by simp only [cdScale, cdZero]; grind
+  | _ + 1, (a, b) => by
+      simp only [cdScale, cdZero, cdScale_zero a, cdScale_zero b]
+
+theorem cdScale_two {R : Type} [CommRing R] : {n : Nat} → (x : CD R n) →
+    cdScale (2 : R) x = cdAdd x x
+  | 0, x => by simp only [cdScale, cdAdd]; grind
+  | _ + 1, (a, b) => by
+      simp only [cdScale, cdAdd, cdScale_two a, cdScale_two b]
+
+theorem cdConj_zero {R : Type} [CommRing R] : {n : Nat} →
+    cdConj (cdZero : CD R n) = cdZero
+  | 0 => rfl
+  | _ + 1 => by simp only [cdConj, cdZero, cdConj_zero, cdNeg_zero]
+
+theorem cdConj_one {R : Type} [CommRing R] : {n : Nat} →
+    cdConj (cdOne : CD R n) = cdOne
+  | 0 => rfl
+  | _ + 1 => by simp only [cdConj, cdOne, cdConj_one, cdNeg_zero]
+
+theorem cdConj_neg {R : Type} [CommRing R] : {n : Nat} → (x : CD R n) →
+    cdConj (cdNeg x) = cdNeg (cdConj x)
+  | 0, x => rfl
+  | _ + 1, (a, b) => by simp only [cdConj, cdNeg, cdConj_neg a]
+
+theorem cdConj_add {R : Type} [CommRing R] : {n : Nat} → (x y : CD R n) →
+    cdConj (cdAdd x y) = cdAdd (cdConj x) (cdConj y)
+  | 0, _, _ => rfl
+  | _ + 1, (a, b), (c, d) => by
+      simp only [cdConj, cdAdd, cdConj_add a c, cdNeg_add b d]
+
+theorem cdConj_sub {R : Type} [CommRing R] : {n : Nat} → (x y : CD R n) →
+    cdConj (cdSub x y) = cdSub (cdConj x) (cdConj y)
+  | 0, _, _ => rfl
+  | _ + 1, (a, b), (c, d) => by
+      rw [cdSub_eq_add_neg, cdConj_add, cdConj_neg, cdSub_eq_add_neg]
+
+theorem cdConj_involutive {R : Type} [CommRing R] : {n : Nat} → (x : CD R n) →
+    cdConj (cdConj x) = x
+  | 0, _ => rfl
+  | _ + 1, (a, b) => by
+      simp only [cdConj, cdConj_involutive a, cdNeg_neg b]
+
+theorem cdMul_zero_both {R : Type} [CommRing R] : {n : Nat} → (x : CD R n) →
+    cdMul cdZero x = cdZero ∧ cdMul x cdZero = cdZero
+  | 0, x => by simp only [cdMul, cdZero]; grind
+  | _ + 1, (a, b) => by
+      have ha := cdMul_zero_both a
+      have hb := cdMul_zero_both b
+      have hcb := cdMul_zero_both (cdConj b)
+      have hca := cdMul_zero_both (cdConj a)
+      simp only [cdMul, cdZero, cdConj_zero, ha.1, ha.2, hb.1, hb.2, hcb.2, hca.1,
+                 cdSub_self, cdAdd_zero_left, and_self]
+
+theorem cdMul_zero_left {R : Type} [CommRing R] {n : Nat} (x : CD R n) :
+    cdMul cdZero x = cdZero := (cdMul_zero_both x).1
+
+theorem cdMul_zero_right {R : Type} [CommRing R] {n : Nat} (x : CD R n) :
+    cdMul x cdZero = cdZero := (cdMul_zero_both x).2
+
+theorem cdMul_one_both {R : Type} [CommRing R] : {n : Nat} → (x : CD R n) →
+    cdMul cdOne x = x ∧ cdMul x cdOne = x
+  | 0, x => by simp only [cdMul, cdOne]; grind
+  | _ + 1, (a, b) => by
+      have ha := cdMul_one_both a
+      have hb := cdMul_one_both b
+      simp only [cdMul, cdOne, cdConj_zero, cdConj_one,
+                 cdMul_zero_left, cdMul_zero_right,
+                 ha.1, ha.2, hb.2,
+                 cdSub_zero_right, cdAdd_zero_left, cdAdd_zero_right, and_self]
+
+theorem cdMul_one_left {R : Type} [CommRing R] {n : Nat} (x : CD R n) :
+    cdMul cdOne x = x := (cdMul_one_both x).1
+
+theorem cdMul_one_right {R : Type} [CommRing R] {n : Nat} (x : CD R n) :
+    cdMul x cdOne = x := (cdMul_one_both x).2
+
+theorem cdMul_neg_both {R : Type} [CommRing R] : {n : Nat} → (x y : CD R n) →
+    cdMul (cdNeg x) y = cdNeg (cdMul x y) ∧ cdMul x (cdNeg y) = cdNeg (cdMul x y)
+  | 0, x, y => by simp only [cdMul, cdNeg]; grind
+  | _ + 1, (a, b), (c, d) => by
+      have hac := cdMul_neg_both a c
+      have hdb := cdMul_neg_both (cdConj d) b
+      have hda := cdMul_neg_both d a
+      have hbc := cdMul_neg_both b (cdConj c)
+      simp only [cdMul, cdNeg, cdConj_neg,
+                 hac.1, hac.2, hdb.1, hdb.2, hda.1, hda.2, hbc.1, hbc.2,
+                 cdSub_eq_add_neg, cdNeg_add, cdNeg_neg, and_self]
+
+theorem cdMul_neg_left {R : Type} [CommRing R] {n : Nat} (x y : CD R n) :
+    cdMul (cdNeg x) y = cdNeg (cdMul x y) := (cdMul_neg_both x y).1
+
+theorem cdMul_neg_right {R : Type} [CommRing R] {n : Nat} (x y : CD R n) :
+    cdMul x (cdNeg y) = cdNeg (cdMul x y) := (cdMul_neg_both x y).2
+
+theorem cdAdd_four_swap {R : Type} [CommRing R] {n : Nat} (a b c d : CD R n) :
+    cdAdd (cdAdd a b) (cdAdd c d) = cdAdd (cdAdd a c) (cdAdd b d) := by
+  rw [cdAdd_assoc, ← cdAdd_assoc b c d, cdAdd_comm b c, cdAdd_assoc c b d, ← cdAdd_assoc]
+
+theorem cdMul_add_both {R : Type} [CommRing R] : {n : Nat} →
+    (∀ x y z : CD R n, cdMul (cdAdd x y) z = cdAdd (cdMul x z) (cdMul y z)) ∧
+    (∀ x y z : CD R n, cdMul x (cdAdd y z) = cdAdd (cdMul x y) (cdMul x z))
+  | 0 => ⟨fun x y z => by simp only [cdMul, cdAdd]; grind,
+          fun x y z => by simp only [cdMul, cdAdd]; grind⟩
+  | m + 1 => by
+      have ih := cdMul_add_both (R := R) (n := m)
+      have ihL := ih.1
+      have ihR := ih.2
+      constructor
+      · intro (a1, b1) (a2, b2) (c, d)
+        simp only [cdMul, cdAdd, ihL, ihR, cdSub_eq_add_neg, cdNeg_add, Prod.mk.injEq]
+        exact ⟨cdAdd_four_swap _ _ _ _, cdAdd_four_swap _ _ _ _⟩
+      · intro (a, b) (c1, d1) (c2, d2)
+        simp only [cdMul, cdAdd, cdConj_add, ihL, ihR, cdSub_eq_add_neg, cdNeg_add, Prod.mk.injEq]
+        exact ⟨cdAdd_four_swap _ _ _ _, cdAdd_four_swap _ _ _ _⟩
+
+theorem cdMul_add_left {R : Type} [CommRing R] {n : Nat} (x y z : CD R n) :
+    cdMul (cdAdd x y) z = cdAdd (cdMul x z) (cdMul y z) := cdMul_add_both.1 x y z
+
+theorem cdMul_add_right {R : Type} [CommRing R] {n : Nat} (x y z : CD R n) :
+    cdMul x (cdAdd y z) = cdAdd (cdMul x y) (cdMul x z) := cdMul_add_both.2 x y z
+
+theorem cdScale_neg {R : Type} [CommRing R] (s : R) : {n : Nat} → (x : CD R n) →
+    cdScale s (cdNeg x) = cdNeg (cdScale s x)
+  | 0, x => by simp only [cdScale, cdNeg]; grind
+  | _ + 1, (a, b) => by simp only [cdScale, cdNeg, cdScale_neg s a, cdScale_neg s b]
+
+theorem cdConj_scale {R : Type} [CommRing R] (s : R) : {n : Nat} → (x : CD R n) →
+    cdConj (cdScale s x) = cdScale s (cdConj x)
+  | 0, _ => rfl
+  | _ + 1, (a, b) => by
+      simp only [cdConj, cdScale, cdConj_scale s a, cdScale_neg s b]
+
+theorem cdMul_scale_both {R : Type} [CommRing R] (s : R) : {n : Nat} → (x y : CD R n) →
+    cdMul (cdScale s x) y = cdScale s (cdMul x y) ∧
+    cdMul x (cdScale s y) = cdScale s (cdMul x y)
+  | 0, x, y => by simp only [cdMul, cdScale]; grind
+  | _ + 1, (a, b), (c, d) => by
+      have hac := cdMul_scale_both s a c
+      have hdb := cdMul_scale_both s (cdConj d) b
+      have hda := cdMul_scale_both s d a
+      have hbc := cdMul_scale_both s b (cdConj c)
+      simp only [cdMul, cdScale, cdConj_scale, hac.1, hac.2, hdb.1, hdb.2,
+                 hda.1, hda.2, hbc.1, hbc.2,
+                 cdSub_eq_add_neg, cdScale_add_right, cdScale_neg, and_self]
+
+theorem cdMul_scale_left {R : Type} [CommRing R] {n : Nat} (s : R) (x y : CD R n) :
+    cdMul (cdScale s x) y = cdScale s (cdMul x y) := (cdMul_scale_both s x y).1
+
+theorem cdMul_scale_right {R : Type} [CommRing R] {n : Nat} (s : R) (x y : CD R n) :
+    cdMul x (cdScale s y) = cdScale s (cdMul x y) := (cdMul_scale_both s x y).2
+
+theorem cdMul_sub_left {R : Type} [CommRing R] {n : Nat} (x y z : CD R n) :
+    cdMul (cdSub x y) z = cdSub (cdMul x z) (cdMul y z) := by
+  rw [cdSub_eq_add_neg, cdMul_add_left, cdMul_neg_left, ← cdSub_eq_add_neg]
+
+theorem cdMul_sub_right {R : Type} [CommRing R] {n : Nat} (x y z : CD R n) :
+    cdMul x (cdSub y z) = cdSub (cdMul x y) (cdMul x z) := by
+  rw [cdSub_eq_add_neg, cdMul_add_right, cdMul_neg_right, ← cdSub_eq_add_neg]
+
+/-- Conjugation is an exact anti-automorphism `conj(xy) = conj(y) conj(x)`
+    at EVERY level `n : Nat` of the Cayley–Dickson tower. -/
+theorem cdConj_mul {R : Type} [CommRing R] : {n : Nat} → (x y : CD R n) →
+    cdConj (cdMul x y) = cdMul (cdConj y) (cdConj x)
+  | 0, x, y => by simp only [cdConj, cdMul]; grind
+  | _ + 1, (a, b), (c, d) => by
+      have ih1 := cdConj_mul a c
+      have ih2 := cdConj_mul (cdConj d) b
+      simp only [cdConj, cdMul, Prod.mk.injEq]
+      constructor
+      · rw [cdConj_sub, ih1, ih2, cdConj_involutive, cdConj_neg,
+            cdMul_neg_left, cdMul_neg_right, cdSub_eq_add_neg, cdSub_eq_add_neg,
+            cdNeg_neg]
+      · rw [cdNeg_add, cdMul_neg_left, cdMul_neg_left, cdConj_involutive, cdAdd_comm]
+
+theorem cdNormSq_zero {R : Type} [CommRing R] : {n : Nat} →
+    cdNormSq (cdZero : CD R n) = 0
+  | 0 => by simp only [cdNormSq, cdZero]; grind
+  | _ + 1 => by simp only [cdNormSq, cdZero, cdNormSq_zero]; grind
+
+theorem cdNormSq_one {R : Type} [CommRing R] : {n : Nat} →
+    cdNormSq (cdOne : CD R n) = 1
+  | 0 => by simp only [cdNormSq, cdOne]; grind
+  | _ + 1 => by simp only [cdNormSq, cdOne, cdNormSq_one, cdNormSq_zero]; grind
+
+theorem cdNormSq_neg {R : Type} [CommRing R] : {n : Nat} → (x : CD R n) →
+    cdNormSq (cdNeg x) = cdNormSq x
+  | 0, x => by simp only [cdNormSq, cdNeg]; grind
+  | _ + 1, (a, b) => by simp only [cdNormSq, cdNeg, cdNormSq_neg a, cdNormSq_neg b]
+
+theorem cdNormSq_conj {R : Type} [CommRing R] : {n : Nat} → (x : CD R n) →
+    cdNormSq (cdConj x) = cdNormSq x
+  | 0, _ => rfl
+  | _ + 1, (a, b) => by
+      simp only [cdNormSq, cdConj, cdNormSq_conj a, cdNormSq_neg b]
+
+theorem cdNormSq_scale {R : Type} [CommRing R] (s : R) : {n : Nat} → (x : CD R n) →
+    cdNormSq (cdScale s x) = (s * s) * cdNormSq x
+  | 0, x => by simp only [cdNormSq, cdScale]; grind
+  | _ + 1, (a, b) => by
+      simp only [cdNormSq, cdScale, cdNormSq_scale s a, cdNormSq_scale s b]
+      grind
+
+theorem cdDot_comm {R : Type} [CommRing R] : {n : Nat} → (x y : CD R n) →
+    cdDot x y = cdDot y x
+  | 0, x, y => by simp only [cdDot]; grind
+  | _ + 1, (a, b), (c, d) => by
+      simp only [cdDot, cdDot_comm a c, cdDot_comm b d]
+
+theorem cdDot_self {R : Type} [CommRing R] : {n : Nat} → (x : CD R n) →
+    cdDot x x = cdNormSq x
+  | 0, _ => rfl
+  | _ + 1, (a, b) => by simp only [cdDot, cdNormSq, cdDot_self a, cdDot_self b]
+
+/-- Universal parallelogram law across EVERY level `n : Nat` of the tower:
+    `‖x + y‖² + ‖x - y‖² = 2‖x‖² + 2‖y‖²`.
+    This is the algebraic engine behind exact multi-observer complementarity. -/
+theorem cd_parallelogram {R : Type} [CommRing R] : {n : Nat} → (x y : CD R n) →
+    cdNormSq (cdAdd x y) + cdNormSq (cdSub x y) =
+      2 * cdNormSq x + 2 * cdNormSq y
+  | 0, x, y => by simp only [cdNormSq, cdAdd, cdSub]; grind
+  | _ + 1, (a, b), (c, d) => by
+      simp only [cdNormSq, cdAdd, cdSub]
+      have h1 := cd_parallelogram a c
+      have h2 := cd_parallelogram b d
+      grind
+
+/-! ## 4. Subalgebra Embeddings Preserve All Structure -/
+
+theorem cdEmbed_zero {R : Type} [CommRing R] {n : Nat} :
+    cdEmbed (cdZero : CD R n) = cdZero := rfl
+
+theorem cdEmbed_mul {R : Type} [CommRing R] {n : Nat} (x y : CD R n) :
+    cdEmbed (cdMul x y) = cdMul (cdEmbed x) (cdEmbed y) := by
+  simp only [cdEmbed, cdMul, cdConj_zero, cdMul_zero_left, cdMul_zero_right,
+             cdSub_zero_right, cdAdd_zero_left]
+
+theorem cdEmbed_normSq {R : Type} [CommRing R] {n : Nat} (x : CD R n) :
+    cdNormSq (cdEmbed x) = cdNormSq x := by
+  simp only [cdEmbed, cdNormSq, cdNormSq_zero]
+  grind
+
+theorem cdEmbed_injective {R : Type} [CommRing R] {n : Nat} {x y : CD R n}
+    (h : cdEmbed x = cdEmbed y) : x = y := by
+  exact (Prod.mk.inj h).1
+
+theorem cdEmbedUp_zero {R : Type} [CommRing R] {n : Nat} : (k : Nat) →
+    cdEmbedUp k (cdZero : CD R n) = cdZero
+  | 0 => rfl
+  | k + 1 => by simp only [cdEmbedUp, cdEmbedUp_zero k, cdEmbed_zero]
+
+theorem cdEmbedUp_mul {R : Type} [CommRing R] {n : Nat} : (k : Nat) → (x y : CD R n) →
+    cdEmbedUp k (cdMul x y) = cdMul (cdEmbedUp k x) (cdEmbedUp k y)
+  | 0, _, _ => rfl
+  | k + 1, x, y => by simp only [cdEmbedUp, cdEmbedUp_mul k x y, cdEmbed_mul]
+
+theorem cdEmbedUp_normSq {R : Type} [CommRing R] {n : Nat} : (k : Nat) → (x : CD R n) →
+    cdNormSq (cdEmbedUp k x) = cdNormSq x
+  | 0, _ => rfl
+  | k + 1, x => by simp only [cdEmbedUp, cdEmbed_normSq, cdEmbedUp_normSq k x]
+
+theorem cdEmbedUp_injective {R : Type} [CommRing R] {n : Nat} : (k : Nat) →
+    {x y : CD R n} → cdEmbedUp k x = cdEmbedUp k y → x = y
+  | 0, _, _, h => h
+  | k + 1, _, _, h => cdEmbedUp_injective k (cdEmbed_injective h)
+
+/-! ## 5. The Exact Breakdown Ladder (`R → C → H → O → S`) -/
+
+/-! ### Level 0: Reals (`CD R 0`) — commutative, associative, trivial conjugation -/
+
+theorem cd0_comm {R : Type} [CommRing R] (x y : CD R 0) :
+    cdMul x y = cdMul y x := by simp only [cdMul]; grind
+
+theorem cd0_assoc {R : Type} [CommRing R] (x y z : CD R 0) :
+    cdMul (cdMul x y) z = cdMul x (cdMul y z) := by simp only [cdMul]; grind
+
+theorem cd0_normSq_mul {R : Type} [CommRing R] (x y : CD R 0) :
+    cdNormSq (cdMul x y) = cdNormSq x * cdNormSq y := by simp only [cdNormSq, cdMul]; grind
+
+/-! ### Level 1: Complex (`CD R 1`) — conjugation becomes non-trivial; still commutative, associative, normed -/
+
+def cI {R : Type} [CommRing R] : CD R 1 := (0, 1)
+
+theorem cd1_conj_nontrivial : cdConj (cI : CD Int 1) ≠ cI := by
+  decide
+
+theorem cd1_comm {R : Type} [CommRing R] (x y : CD R 1) :
+    cdMul x y = cdMul y x := by
+  rcases x with ⟨a, b⟩; rcases y with ⟨c, d⟩
+  simp only [cdMul, cdConj, cdSub, cdAdd, Prod.mk.injEq]; grind
+
+theorem cd1_assoc {R : Type} [CommRing R] (x y z : CD R 1) :
+    cdMul (cdMul x y) z = cdMul x (cdMul y z) := by
+  rcases x with ⟨a, b⟩; rcases y with ⟨c, d⟩; rcases z with ⟨e, f⟩
+  simp only [cdMul, cdConj, cdSub, cdAdd, Prod.mk.injEq]; grind
+
+theorem cd1_normSq_mul {R : Type} [CommRing R] (x y : CD R 1) :
+    cdNormSq (cdMul x y) = cdNormSq x * cdNormSq y := by
+  rcases x with ⟨a, b⟩; rcases y with ⟨c, d⟩
+  simp only [cdNormSq, cdMul, cdConj, cdSub, cdAdd]; grind
+
+/-! ### Level 2: Quaternions (`CD R 2`) — commutativity BREAKS; associative & normed (Euler 4-square) -/
+
+def q1 {R : Type} [CommRing R] : CD R 2 := ((1, 0), (0, 0))
+def qI {R : Type} [CommRing R] : CD R 2 := ((0, 1), (0, 0))
+def qJ {R : Type} [CommRing R] : CD R 2 := ((0, 0), (1, 0))
+def qK {R : Type} [CommRing R] : CD R 2 := ((0, 0), (0, 1))
+
+theorem qI_mul_qJ {R : Type} [CommRing R] : cdMul (qI : CD R 2) qJ = qK := by
+  simp only [qI, qJ, qK, cdMul, cdConj, cdNeg, cdSub, cdAdd, Prod.mk.injEq]; grind
+
+theorem qJ_mul_qI {R : Type} [CommRing R] : cdMul (qJ : CD R 2) qI = cdNeg qK := by
+  simp only [qI, qJ, qK, cdMul, cdConj, cdNeg, cdSub, cdAdd, Prod.mk.injEq]; grind
+
+/-- Commutativity breaks strictly at Level 2 (Quaternions): `i*j = k ≠ -k = j*i`. -/
+theorem cd2_not_comm : cdMul (qI : CD Int 2) qJ ≠ cdMul qJ qI := by
+  decide
+
+theorem cd2_assoc {R : Type} [CommRing R] (x y z : CD R 2) :
+    cdMul (cdMul x y) z = cdMul x (cdMul y z) := by
+  rcases x with ⟨⟨x0, x1⟩, ⟨x2, x3⟩⟩
+  rcases y with ⟨⟨y0, y1⟩, ⟨y2, y3⟩⟩
+  rcases z with ⟨⟨z0, z1⟩, ⟨z2, z3⟩⟩
+  simp only [cdMul, cdConj, cdNeg, cdSub, cdAdd, Prod.mk.injEq]; grind
+
+/-- Euler's 4-square identity over any commutative ring `R`. -/
+theorem cd2_normSq_mul {R : Type} [CommRing R] (x y : CD R 2) :
+    cdNormSq (cdMul x y) = cdNormSq x * cdNormSq y := by
+  rcases x with ⟨⟨x0, x1⟩, ⟨x2, x3⟩⟩
+  rcases y with ⟨⟨y0, y1⟩, ⟨y2, y3⟩⟩
+  simp only [cdNormSq, cdMul, cdConj, cdNeg, cdSub, cdAdd]; grind
+
+/-! ### Level 3: Octonions (`CD R 3`) — associativity BREAKS; alternative & normed (Degen 8-square) -/
+
+def o0 {R : Type} [CommRing R] : CD R 3 := (q1, cdZero)
+def o1 {R : Type} [CommRing R] : CD R 3 := (qI, cdZero)
+def o2 {R : Type} [CommRing R] : CD R 3 := (qJ, cdZero)
+def o3 {R : Type} [CommRing R] : CD R 3 := (qK, cdZero)
+def o4 {R : Type} [CommRing R] : CD R 3 := (cdZero, q1)
+def o5 {R : Type} [CommRing R] : CD R 3 := (cdZero, qI)
+def o6 {R : Type} [CommRing R] : CD R 3 := (cdZero, qJ)
+def o7 {R : Type} [CommRing R] : CD R 3 := (cdZero, qK)
+
+/-- Associativity breaks strictly at Level 3 (Octonions): `(o1 * o2) * o4 ≠ o1 * (o2 * o4)`. -/
+theorem cd3_not_assoc :
+    cdMul (cdMul (o1 : CD Int 3) o2) o4 ≠ cdMul o1 (cdMul o2 o4) := by
+  decide
+
+/-- Degen's 8-square identity over any commutative ring `R`. -/
+theorem cd3_normSq_mul {R : Type} [CommRing R] (x y : CD R 3) :
+    cdNormSq (cdMul x y) = cdNormSq x * cdNormSq y := by
+  rcases x with ⟨⟨⟨x0, x1⟩, ⟨x2, x3⟩⟩, ⟨⟨x4, x5⟩, ⟨x6, x7⟩⟩⟩
+  rcases y with ⟨⟨⟨y0, y1⟩, ⟨y2, y3⟩⟩, ⟨⟨y4, y5⟩, ⟨y6, y7⟩⟩⟩
+  simp only [cdNormSq, cdMul, cdConj, cdNeg, cdSub, cdAdd]; grind
+
+/-- Octonion conjugate-left recovery: `x̄(xy) = ‖x‖² y`. -/
+theorem cd3_conj_mul_left {R : Type} [CommRing R] (x y : CD R 3) :
+    cdMul (cdConj x) (cdMul x y) = cdScale (cdNormSq x) y := by
+  rcases x with ⟨⟨⟨x0, x1⟩, ⟨x2, x3⟩⟩, ⟨⟨x4, x5⟩, ⟨x6, x7⟩⟩⟩
+  rcases y with ⟨⟨⟨y0, y1⟩, ⟨y2, y3⟩⟩, ⟨⟨y4, y5⟩, ⟨y6, y7⟩⟩⟩
+  simp only [cdMul, cdConj, cdNeg, cdSub, cdAdd, cdScale, cdNormSq, Prod.mk.injEq]; grind
+
+/-- Octonion left-conjugate recovery: `x(x̄y) = ‖x‖² y`. -/
+theorem cd3_mul_conj_left {R : Type} [CommRing R] (x y : CD R 3) :
+    cdMul x (cdMul (cdConj x) y) = cdScale (cdNormSq x) y := by
+  have h := cd3_conj_mul_left (cdConj x) y
+  rw [cdConj_involutive, cdNormSq_conj] at h
+  exact h
+
+/-- Octonion right-conjugate recovery: `(yx)x̄ = ‖x‖² y`. -/
+theorem cd3_mul_conj_right {R : Type} [CommRing R] (x y : CD R 3) :
+    cdMul (cdMul y x) (cdConj x) = cdScale (cdNormSq x) y := by
+  rcases x with ⟨⟨⟨x0, x1⟩, ⟨x2, x3⟩⟩, ⟨⟨x4, x5⟩, ⟨x6, x7⟩⟩⟩
+  rcases y with ⟨⟨⟨y0, y1⟩, ⟨y2, y3⟩⟩, ⟨⟨y4, y5⟩, ⟨y6, y7⟩⟩⟩
+  simp only [cdMul, cdConj, cdNeg, cdSub, cdAdd, cdScale, cdNormSq, Prod.mk.injEq]; grind
+
+/-- Octonion conjugate-right recovery: `(yx̄)x = ‖x‖² y`. -/
+theorem cd3_conj_mul_right {R : Type} [CommRing R] (x y : CD R 3) :
+    cdMul (cdMul y (cdConj x)) x = cdScale (cdNormSq x) y := by
+  have h := cd3_mul_conj_right (cdConj x) y
+  rw [cdConj_involutive, cdNormSq_conj] at h
+  exact h
+
+/-- Left alternativity of the octonions: `x(xy) = (xx)y`. -/
+theorem cd3_left_alt {R : Type} [CommRing R] (x y : CD R 3) :
+    cdMul x (cdMul x y) = cdMul (cdMul x x) y := by
+  rcases x with ⟨⟨⟨x0, x1⟩, ⟨x2, x3⟩⟩, ⟨⟨x4, x5⟩, ⟨x6, x7⟩⟩⟩
+  rcases y with ⟨⟨⟨y0, y1⟩, ⟨y2, y3⟩⟩, ⟨⟨y4, y5⟩, ⟨y6, y7⟩⟩⟩
+  simp only [cdMul, cdConj, cdNeg, cdSub, cdAdd, Prod.mk.injEq]; grind
+
+/-- Right alternativity of the octonions: `(yx)x = y(xx)`. -/
+theorem cd3_right_alt {R : Type} [CommRing R] (x y : CD R 3) :
+    cdMul (cdMul y x) x = cdMul y (cdMul x x) := by
+  rcases x with ⟨⟨⟨x0, x1⟩, ⟨x2, x3⟩⟩, ⟨⟨x4, x5⟩, ⟨x6, x7⟩⟩⟩
+  rcases y with ⟨⟨⟨y0, y1⟩, ⟨y2, y3⟩⟩, ⟨⟨y4, y5⟩, ⟨y6, y7⟩⟩⟩
+  simp only [cdMul, cdConj, cdNeg, cdSub, cdAdd, Prod.mk.injEq]; grind
+
+/-- Flexibility of the octonions: `(xy)x = x(yx)`. -/
+theorem cd3_flexible {R : Type} [CommRing R] (x y : CD R 3) :
+    cdMul (cdMul x y) x = cdMul x (cdMul y x) := by
+  rcases x with ⟨⟨⟨x0, x1⟩, ⟨x2, x3⟩⟩, ⟨⟨x4, x5⟩, ⟨x6, x7⟩⟩⟩
+  rcases y with ⟨⟨⟨y0, y1⟩, ⟨y2, y3⟩⟩, ⟨⟨y4, y5⟩, ⟨y6, y7⟩⟩⟩
+  simp only [cdMul, cdConj, cdNeg, cdSub, cdAdd, Prod.mk.injEq]; grind
+
+/-! ### Level 4: Sedenions (`CD R 4`) — norm preservation BREAKS and zero divisors appear -/
+
+/-- Canonical sedenion zero-divisor probe `A = (o1, o2)` (`‖A‖² = 2`). -/
+def sedWitnessA {R : Type} [CommRing R] : CD R 4 := (o1, o2)
+
+/-- Canonical sedenion blind state `X = (o4, -o7)` (`‖X‖² = 2`). -/
+def sedWitnessX {R : Type} [CommRing R] : CD R 4 := (o4, cdNeg o7)
+
+theorem sedWitness_mul_zero {R : Type} [CommRing R] :
+    cdMul (sedWitnessA : CD R 4) sedWitnessX = cdZero := by
+  simp only [sedWitnessA, sedWitnessX, o1, o2, o4, o7, q1, qI, qJ, qK,
+             cdMul, cdConj, cdNeg, cdSub, cdAdd, cdZero, Prod.mk.injEq]
+  grind
+
+theorem sedWitness_norms {R : Type} [CommRing R] :
+    cdNormSq (sedWitnessA : CD R 4) = 2 ∧ cdNormSq (sedWitnessX : CD R 4) = 2 := by
+  simp only [sedWitnessA, sedWitnessX, o1, o2, o4, o7, q1, qI, qJ, qK,
+             cdNormSq, cdNeg, cdZero]
+  grind
+
+/-! ## 6. The Exact Hurwitz Dichotomy Across All `n : Nat` (Over `Int`) -/
+
+theorem int_sq_nonneg (x : Int) : 0 ≤ x * x := by
+  cases x with
+  | ofNat m => exact Int.natCast_nonneg (m * m)
+  | negSucc m => exact Int.natCast_nonneg ((m + 1) * (m + 1))
+
+theorem cdNormSq_nonneg_int : {n : Nat} → (x : CD Int n) → 0 ≤ cdNormSq x
+  | 0, x => int_sq_nonneg x
+  | _ + 1, (a, b) => by
+      have ha := cdNormSq_nonneg_int a
+      have hb := cdNormSq_nonneg_int b
+      simp only [cdNormSq]; omega
+
+theorem cdNormSq_eq_zero_iff_int : {n : Nat} → (x : CD Int n) →
+    cdNormSq x = 0 ↔ x = cdZero
+  | 0, x => by
+      simp only [cdNormSq, cdZero]
+      constructor
+      · intro h
+        have h' := Int.mul_eq_zero.mp h
+        exact h'.elim id id
+      · intro h; rw [h]; rfl
+  | _ + 1, (a, b) => by
+      simp only [cdNormSq, cdZero, Prod.mk.injEq]
+      have ha := cdNormSq_nonneg_int a
+      have hb := cdNormSq_nonneg_int b
+      constructor
+      · intro h
+        have ha0 : cdNormSq a = 0 := by omega
+        have hb0 : cdNormSq b = 0 := by omega
+        exact ⟨(cdNormSq_eq_zero_iff_int a).mp ha0, (cdNormSq_eq_zero_iff_int b).mp hb0⟩
+      · rintro ⟨ha0, hb0⟩
+        rw [(cdNormSq_eq_zero_iff_int a).mpr ha0, (cdNormSq_eq_zero_iff_int b).mpr hb0]
+        rfl
+
+/-- Every level `n ≥ 4` inherits nonzero zero divisors via subalgebra embedding. -/
+theorem cd_has_zero_divisors_ge4 (n : Nat) (hn : 4 ≤ n) :
+    ∃ A X : CD Int n, A ≠ cdZero ∧ X ≠ cdZero ∧ cdMul A X = cdZero := by
+  obtain ⟨k, rfl⟩ : ∃ k, n = 4 + k := ⟨n - 4, by omega⟩
+  refine ⟨cdEmbedUp k sedWitnessA, cdEmbedUp k sedWitnessX, ?_, ?_, ?_⟩
+  · intro h
+    have hnorm : cdNormSq (cdEmbedUp k (sedWitnessA : CD Int 4)) = 0 := by
+      rw [h, cdNormSq_zero]
+    rw [cdEmbedUp_normSq, sedWitness_norms.1] at hnorm
+    omega
+  · intro h
+    have hnorm : cdNormSq (cdEmbedUp k (sedWitnessX : CD Int 4)) = 0 := by
+      rw [h, cdNormSq_zero]
+    rw [cdEmbedUp_normSq, sedWitness_norms.2] at hnorm
+    omega
+  · rw [← cdEmbedUp_mul, sedWitness_mul_zero, cdEmbedUp_zero]
+
+/-- **Hurwitz Dichotomy (Norm Preservation):**
+    Across the entire infinite Cayley–Dickson tower `CD Int n`, multiplication
+    preserves squared norm (`‖xy‖² = ‖x‖²‖y‖²`) **if and only if** `n ≤ 3`
+    (dimensions `1, 2, 4, 8`: Reals, Complex, Quaternions, Octonions). -/
+theorem hurwitz_cd_norm_dichotomy (n : Nat) :
+    (∀ x y : CD Int n, cdNormSq (cdMul x y) = cdNormSq x * cdNormSq y) ↔ n ≤ 3 := by
+  constructor
+  · intro hnorm
+    if hle : n ≤ 3 then
+      exact hle
+    else
+      have hn : 4 ≤ n := by omega
+      obtain ⟨A, X, hA, hX, hAX⟩ := cd_has_zero_divisors_ge4 n hn
+      have hmul := hnorm A X
+      rw [hAX, cdNormSq_zero] at hmul
+      have hzero : cdNormSq A = 0 ∨ cdNormSq X = 0 := Int.mul_eq_zero.mp hmul.symm
+      cases hzero with
+      | inl h0 => exact absurd ((cdNormSq_eq_zero_iff_int A).mp h0) hA
+      | inr h0 => exact absurd ((cdNormSq_eq_zero_iff_int X).mp h0) hX
+  · intro hle
+    match n with
+    | 0 => exact cd0_normSq_mul
+    | 1 => exact cd1_normSq_mul
+    | 2 => exact cd2_normSq_mul
+    | 3 => exact cd3_normSq_mul
+    | _ + 4 => omega
+
+/-- **Hurwitz Dichotomy (No Zero Divisors):**
+    Across the entire infinite Cayley–Dickson tower `CD Int n`, multiplication
+    is free of zero divisors (`xy = 0 → x = 0 ∨ y = 0`) **if and only if** `n ≤ 3`. -/
+theorem hurwitz_cd_no_zero_divisors_dichotomy (n : Nat) :
+    (∀ x y : CD Int n, cdMul x y = cdZero → x = cdZero ∨ y = cdZero) ↔ n ≤ 3 := by
+  constructor
+  · intro hnozd
+    if hle : n ≤ 3 then
+      exact hle
+    else
+      have hn : 4 ≤ n := by omega
+      obtain ⟨A, X, hA, hX, hAX⟩ := cd_has_zero_divisors_ge4 n hn
+      cases hnozd A X hAX with
+      | inl h => exact absurd h hA
+      | inr h => exact absurd h hX
+  · intro hle x y hxy
+    have hnorm := (hurwitz_cd_norm_dichotomy n).mpr hle x y
+    rw [hxy, cdNormSq_zero] at hnorm
+    cases Int.mul_eq_zero.mp hnorm.symm with
+    | inl h0 => exact Or.inl ((cdNormSq_eq_zero_iff_int x).mp h0)
+    | inr h0 => exact Or.inr ((cdNormSq_eq_zero_iff_int y).mp h0)
+
+end IdentityGenerator.CayleyDickson

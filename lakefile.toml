@@ -1,0 +1,5 @@
+name = "identity-generator"
+defaultTargets = ["IdentityGenerator"]
+
+[[lean_lib]]
+name = "IdentityGenerator"
