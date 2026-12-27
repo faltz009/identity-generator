@@ -38,6 +38,10 @@ open IdentityGenerator.G2AndProjections
 #print axioms J_sq_neg
 #print axioms J_fourth_id
 #print axioms measurement_frame_exact
+#print axioms sphere_linearization_expansion
+#print axioms sphere_linearization_iff_perpendicular
+#print axioms tangent_uniquely_quarterTurn
+#print axioms symplectic_form_from_J
 #print axioms quarter_turn_forces_complex_mul
 #print axioms brahmagupta_fibonacci
 #print axioms iterLoop_add
@@ -53,7 +57,11 @@ open IdentityGenerator.G2AndProjections
 -- Layer 3: Cayley–Dickson Unfolding, Hurwitz Dichotomies, Triality & 16D Closure
 #print axioms cd1_eq_quarterTurn
 #print axioms cdConj_mul
+#print axioms cd_mul_conj_self
 #print axioms cd_parallelogram
+#print axioms cd_triad_doubling
+#print axioms cdImagDim_triad_recurrence
+#print axioms hurwitz_albert_doubling_unique
 #print axioms cd2_not_comm
 #print axioms cd2_normSq_mul
 #print axioms cd3_not_assoc
@@ -75,6 +83,7 @@ open IdentityGenerator.G2AndProjections
 #print axioms sedenion_2observer_recovery
 #print axioms sedenion_blind_implies_max_partner
 #print axioms pathion_2observer_fails
+#print axioms two_observer_recovery_iff_hurwitz
 #print axioms sedenion_zd_iff_anti_assoc
 #print axioms sedenion_zd_kernel_4d_orth_int
 #print axioms sedenion_zd_isImag_and_two_sided_int
@@ -88,6 +97,7 @@ open IdentityGenerator.G2AndProjections
 #print axioms pathion_nonorthogonal_recovery_witness
 #print axioms pythagorean_orthogonal_sum
 #print axioms quadratic_scale_invariance_half_law
+#print axioms critical_line_iff_cayley_unit_circle
 
 -- Layer 5: G₂ = Aut(O) Closure, Stabilizer Chain & Universal Projections
 #print axioms basic_triple_anti_assoc
@@ -100,7 +110,10 @@ open IdentityGenerator.G2AndProjections
 #print axioms boolToSign_xor
 #print axioms scalarToCD_mul
 #print axioms clifford_cl02_relations
+#print axioms clifford_cl07_from_octonions
 #print axioms spin3_double_cover
+#print axioms so3_lie_algebra_from_quaternions
+#print axioms minkowski_from_hermitian_cd1
 #print axioms cayley_orthogonal_embedding
 #print axioms vecToCD_dot
 #print axioms embedRm_linear_injective_isometric

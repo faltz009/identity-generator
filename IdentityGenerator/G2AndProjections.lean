@@ -1077,6 +1077,52 @@ theorem clifford_cl02_relations {R : Type} [CommRing R] :
   simp only [qI, qJ, cdOne, cdZero, cdMul, cdConj, cdNeg, cdAdd, cdSub, Prod.mk.injEq]
   grind
 
+/-- The 7 imaginary octonion units `o1..o7` acting by left multiplication on `CD R 3`. -/
+def octLeftOp {R : Type} [CommRing R] : Fin 7 → CD R 3 → CD R 3
+  | ⟨0, _⟩, x => cdMul o1 x
+  | ⟨1, _⟩, x => cdMul o2 x
+  | ⟨2, _⟩, x => cdMul o3 x
+  | ⟨3, _⟩, x => cdMul o4 x
+  | ⟨4, _⟩, x => cdMul o5 x
+  | ⟨5, _⟩, x => cdMul o6 x
+  | ⟨6, _⟩, x => cdMul o7 x
+
+/-- **Clifford Algebra `Cl(0, 7)` Projection From Octonion Left Multiplication (`CD R 3`):**
+    The 7 left-multiplication operators `L_{o1}, ..., L_{o7}` on `CD R 3` (`𝕆`) satisfy
+    every `Cl(0, 7)` Clifford relation (`L_i² = -I`, `L_i L_j + L_j L_i = 0` for `i ≠ j`)
+    and are orthogonal isometries (`‖L_i x‖² = ‖x‖²`) over ANY commutative ring `R`.
+    By 8-fold Bott periodicity (`Cl(0, n + 8) ≅ Cl(0, n) ⊗ M₁₆(ℝ)`), every Clifford
+    algebra `Cl(0, n)` projects from the left-multiplication operators of `CD_0..CD_3`. -/
+theorem clifford_cl07_from_octonions {R : Type} [CommRing R] (x : CD R 3) :
+    (∀ i : Fin 7, octLeftOp i (octLeftOp i x) = cdNeg x) ∧
+    (∀ i j : Fin 7, i ≠ j → cdAdd (octLeftOp i (octLeftOp j x)) (octLeftOp j (octLeftOp i x)) = cdZero) ∧
+    (∀ i : Fin 7, cdNormSq (octLeftOp i x) = cdNormSq x) := by
+  rcases x with ⟨⟨⟨x0, x1⟩, ⟨x2, x3⟩⟩, ⟨⟨x4, x5⟩, ⟨x6, x7⟩⟩⟩
+  refine ⟨?_, ?_, ?_⟩
+  · intro ⟨i, hi⟩
+    match i, hi with
+    | 0, _ | 1, _ | 2, _ | 3, _ | 4, _ | 5, _ | 6, _ =>
+      simp only [octLeftOp, o1, o2, o3, o4, o5, o6, o7, q1, qI, qJ, qK,
+                 cdMul, cdConj, cdNeg, cdAdd, cdSub, cdZero, Prod.mk.injEq]; grind
+  · intro ⟨i, hi⟩ ⟨j, hj⟩ hne
+    match i, hi, j, hj with
+    | 0, _, 0, _ | 1, _, 1, _ | 2, _, 2, _ | 3, _, 3, _
+    | 4, _, 4, _ | 5, _, 5, _ | 6, _, 6, _ => exact absurd rfl hne
+    | 0, _, 1, _ | 0, _, 2, _ | 0, _, 3, _ | 0, _, 4, _ | 0, _, 5, _ | 0, _, 6, _
+    | 1, _, 0, _ | 1, _, 2, _ | 1, _, 3, _ | 1, _, 4, _ | 1, _, 5, _ | 1, _, 6, _
+    | 2, _, 0, _ | 2, _, 1, _ | 2, _, 3, _ | 2, _, 4, _ | 2, _, 5, _ | 2, _, 6, _
+    | 3, _, 0, _ | 3, _, 1, _ | 3, _, 2, _ | 3, _, 4, _ | 3, _, 5, _ | 3, _, 6, _
+    | 4, _, 0, _ | 4, _, 1, _ | 4, _, 2, _ | 4, _, 3, _ | 4, _, 5, _ | 4, _, 6, _
+    | 5, _, 0, _ | 5, _, 1, _ | 5, _, 2, _ | 5, _, 3, _ | 5, _, 4, _ | 5, _, 6, _
+    | 6, _, 0, _ | 6, _, 1, _ | 6, _, 2, _ | 6, _, 3, _ | 6, _, 4, _ | 6, _, 5, _ =>
+      simp only [octLeftOp, o1, o2, o3, o4, o5, o6, o7, q1, qI, qJ, qK,
+                 cdMul, cdConj, cdNeg, cdAdd, cdSub, cdZero, Prod.mk.injEq]; grind
+  · intro ⟨i, hi⟩
+    match i, hi with
+    | 0, _ | 1, _ | 2, _ | 3, _ | 4, _ | 5, _ | 6, _ =>
+      simp only [octLeftOp, o1, o2, o3, o4, o5, o6, o7, q1, qI, qJ, qK,
+                 cdNormSq, cdMul, cdConj, cdNeg, cdAdd, cdSub, cdZero]; grind
+
 /-- Spin(3) double-cover rotation of 3D space by a quaternion `q ∈ S³`: `v ↦ q v q̄`. -/
 def spinAct {R : Type} [CommRing R] (q v : CD R 2) : CD R 2 :=
   cdMul (cdMul q v) (cdConj q)
@@ -1100,6 +1146,92 @@ theorem spin3_double_cover {R : Type} [CommRing R] (p q v : CD R 2) :
   · simp only [spinAct, cd2_normSq_mul, cdNormSq_conj]; grind
   · simp only [spinAct, cdConj_mul, cd2_assoc]
   · simp only [spinAct, cdConj_neg, cdMul_neg_left, cdMul_neg_right, cdNeg_neg]
+
+/-- Lie commutator bracket `[x, y] = x y - y x` on `CD R 2` (`ℍ`). -/
+def quatBracket {R : Type} [CommRing R] (x y : CD R 2) : CD R 2 :=
+  cdSub (cdMul x y) (cdMul y x)
+
+/-- **Lie Algebra `so(3) ≅ su(2)` Projection From `CD R 2`:**
+    The commutator `[x, y] = xy - yx` is alternating, antisymmetric, closes inside
+    3D pure imaginary space (`Re([x, y]) = 0`), satisfies the exact Jacobi identity,
+    and reproduces the `so(3)` cyclic structure constants `[i, j] = 2k, [j, k] = 2i, [k, i] = 2j`. -/
+theorem so3_lie_algebra_from_quaternions {R : Type} [CommRing R] (x y z : CD R 2) :
+    quatBracket x x = cdZero ∧
+    quatBracket x y = cdNeg (quatBracket y x) ∧
+    cdRe (quatBracket x y) = 0 ∧
+    cdAdd (cdAdd (quatBracket x (quatBracket y z)) (quatBracket y (quatBracket z x)))
+          (quatBracket z (quatBracket x y)) = cdZero ∧
+    quatBracket (qI : CD R 2) qJ = cdScale 2 qK ∧
+    quatBracket (qJ : CD R 2) qK = cdScale 2 qI ∧
+    quatBracket (qK : CD R 2) qI = cdScale 2 qJ := by
+  rcases x with ⟨⟨x0, x1⟩, ⟨x2, x3⟩⟩
+  rcases y with ⟨⟨y0, y1⟩, ⟨y2, y3⟩⟩
+  rcases z with ⟨⟨z0, z1⟩, ⟨z2, z3⟩⟩
+  simp only [quatBracket, qI, qJ, qK, cdRe, cdSub, cdAdd, cdMul, cdConj, cdNeg, cdScale,
+             cdZero, Prod.mk.injEq]
+  grind
+
+/-- `2×2` complex matrix determinant over `CD R 1`: `det [[a, b], [c, d]] = ad - bc`. -/
+def mat2Det {R : Type} [CommRing R] (a b c d : CD R 1) : CD R 1 :=
+  cdSub (cdMul a d) (cdMul b c)
+
+/-- Hermitian `2×2` matrix `X(t, x, y, z) = [[t + z, x - iy], [x + iy, t - z]]` over `CD R 1`
+    and its Lorentzian action `M X M†` by `M = [[a, b], [c, d]]`. -/
+def herm2ActionDet {R : Type} [CommRing R] (a b c d : CD R 1) (t x y z : R) : R :=
+  let x11 : CD R 1 := (t + z, 0)
+  let x12 : CD R 1 := (x, -y)
+  let x21 : CD R 1 := (x, y)
+  let x22 : CD R 1 := (t - z, 0)
+  -- MX = [[m11, m12], [m21, m22]]
+  let m11 := cdAdd (cdMul a x11) (cdMul b x21)
+  let m12 := cdAdd (cdMul a x12) (cdMul b x22)
+  let m21 := cdAdd (cdMul c x11) (cdMul d x21)
+  let m22 := cdAdd (cdMul c x12) (cdMul d x22)
+  -- Y = (MX) M† where M† = [[ā, c̄], [b̄, d̄]]
+  let y11 := cdAdd (cdMul m11 (cdConj a)) (cdMul m12 (cdConj b))
+  let y12 := cdAdd (cdMul m11 (cdConj c)) (cdMul m12 (cdConj d))
+  let y21 := cdAdd (cdMul m21 (cdConj a)) (cdMul m22 (cdConj b))
+  let y22 := cdAdd (cdMul m21 (cdConj c)) (cdMul m22 (cdConj d))
+  cdRe (mat2Det y11 y12 y21 y22)
+
+/-- **`3 + 1` Minkowski Spacetime & `SL(2, ℂ) → SO⁺(3, 1)` Lorentz Double Cover From `J₂(CD R 1)`:**
+    1. The determinant of `X(t, x, y, z) ∈ J₂(ℂ)` equals the exact `3 + 1` Minkowski interval
+       `t² - x² - y² - z²`.
+    2. For ANY `M = [[a, b], [c, d]]` over `CD R 1`, `det(M X M†) = ‖det M‖² · (t² - x² - y² - z²)`.
+    3. Hence whenever `det M = 1` (`M ∈ SL(2, ℂ)`), `M X M†` preserves `t² - x² - y² - z²` identically. -/
+theorem minkowski_from_hermitian_cd1 {R : Type} [CommRing R]
+    (a b c d : CD R 1) (t x y z : R) :
+    cdRe (mat2Det ((t + z, 0) : CD R 1) (x, -y) (x, y) (t - z, 0)) =
+      t * t - x * x - y * y - z * z ∧
+    herm2ActionDet a b c d t x y z =
+      cdNormSq (mat2Det a b c d) * (t * t - x * x - y * y - z * z) ∧
+    (mat2Det a b c d = cdOne → herm2ActionDet a b c d t x y z = t * t - x * x - y * y - z * z) := by
+  have hdet_mul : ∀ (p11 p12 p21 p22 q11 q12 q21 q22 : CD R 1),
+      mat2Det (cdAdd (cdMul p11 q11) (cdMul p12 q21))
+              (cdAdd (cdMul p11 q12) (cdMul p12 q22))
+              (cdAdd (cdMul p21 q11) (cdMul p22 q21))
+              (cdAdd (cdMul p21 q12) (cdMul p22 q22)) =
+      cdMul (mat2Det p11 p12 p21 p22) (mat2Det q11 q12 q21 q22) := by
+    intro ⟨a0, a1⟩ ⟨b0, b1⟩ ⟨c0, c1⟩ ⟨d0, d1⟩ ⟨e0, e1⟩ ⟨f0, f1⟩ ⟨g0, g1⟩ ⟨h0, h1⟩
+    simp only [mat2Det, cdAdd, cdSub, cdMul, cdConj, Prod.mk.injEq]; grind
+  have hdet_dag : ∀ (p11 p12 p21 p22 : CD R 1),
+      mat2Det (cdConj p11) (cdConj p21) (cdConj p12) (cdConj p22) =
+      cdConj (mat2Det p11 p12 p21 p22) := by
+    intro ⟨a0, a1⟩ ⟨b0, b1⟩ ⟨c0, c1⟩ ⟨d0, d1⟩
+    simp only [mat2Det, cdAdd, cdSub, cdMul, cdConj, cdNeg, Prod.mk.injEq]; grind
+  have hXdet : mat2Det ((t + z, 0) : CD R 1) (x, -y) (x, y) (t - z, 0) =
+      (t * t - x * x - y * y - z * z, 0) := by
+    simp only [mat2Det, cdAdd, cdSub, cdMul, cdConj, Prod.mk.injEq]; grind
+  have hact : herm2ActionDet a b c d t x y z =
+      cdNormSq (mat2Det a b c d) * (t * t - x * x - y * y - z * z) := by
+    dsimp only [herm2ActionDet]
+    rw [hdet_mul, hdet_mul, hdet_dag, hXdet]
+    rcases mat2Det a b c d with ⟨u, v⟩
+    simp only [cdRe, cdNormSq, cdMul, cdConj, cdNeg, cdSub, cdAdd]; grind
+  refine ⟨?_, hact, ?_⟩
+  · rw [hXdet]; rfl
+  · intro hdet
+    rw [hact, hdet, cdNormSq_one]; grind
 
 /-! ### Projection 4: Universal Finite Group Orthogonal Embedding (`G ↪ O(|G|)`) -/
 

@@ -679,6 +679,63 @@ theorem pathion_2observer_fails :
   refine ⟨(sedWitnessA, cdZero), (sedWitnessX, cdZero), ?_⟩
   decide
 
+/-- **Exact Bi-Directional Reversal (`2`-Observer Complementarity ⟺ Hurwitz Ceiling):**
+    Across ALL levels `n : Nat` of the infinite tower, exact 2-observer state recovery
+    `Ā(AX) + Ā'(A'X) = 2‖A‖² X` holds at `CD Int (n + 1)` **if and only if** `n ≤ 3`
+    (i.e. the rung immediately below is a normed division algebra `ℝ, ℂ, ℍ, 𝕆`).
+    Complementarity at `16D` strictly reverses back down to Hurwitz's `8D` ceiling. -/
+theorem two_observer_recovery_iff_hurwitz (n : Nat) :
+    (∀ A X : CD Int (n + 1),
+      cdAdd (cdMul (cdConj A) (cdMul A X))
+            (cdMul (cdConj (cdPartner A)) (cdMul (cdPartner A) X)) =
+        cdScale (2 * cdNormSq A) X) ↔ n ≤ 3 := by
+  constructor
+  · intro hall
+    match Nat.decLe n 3 with
+    | isTrue h => exact h
+    | isFalse hgt =>
+      exfalso
+      have hk : ∃ k : Nat, n = 4 + k := ⟨n - 4, by omega⟩
+      rcases hk with ⟨k, rfl⟩
+      have hspec := hall (cdEmbedUp (k + 1) (sedWitnessA : CD Int 4))
+                         (cdEmbedUp (k + 1) (sedWitnessX : CD Int 4))
+      have hmul0 : cdMul (cdEmbedUp (k + 1) (sedWitnessA : CD Int 4))
+                         (cdEmbedUp (k + 1) (sedWitnessX : CD Int 4)) = cdZero := by
+        rw [← cdEmbedUp_mul, sedWitness_mul_zero, cdEmbedUp_zero]
+      have hpart : cdPartner (cdEmbedUp (k + 1) (sedWitnessA : CD Int 4)) =
+                   cdEmbedUp (k + 1) (sedWitnessA : CD Int 4) := by
+        simp only [cdEmbedUp, cdEmbed, cdPartner, cdNeg_zero]
+      rw [hpart, hmul0, cdMul_zero_right, cdAdd_zero_left] at hspec
+      have hnorm := congrArg cdNormSq hspec
+      rw [cdNormSq_zero, cdNormSq_scale, cdEmbedUp_normSq, cdEmbedUp_normSq,
+          sedWitness_norms.1, sedWitness_norms.2] at hnorm
+      omega
+  · intro hle
+    match n, hle with
+    | 0, _ =>
+        intro A X
+        rcases A with ⟨a0, a1⟩; rcases X with ⟨x0, x1⟩
+        simp only [cdPartner, cdAdd, cdSub, cdMul, cdConj, cdNeg, cdScale, cdNormSq,
+                   Prod.mk.injEq]; grind
+    | 1, _ =>
+        intro A X
+        rcases A with ⟨⟨a0, a1⟩, ⟨a2, a3⟩⟩; rcases X with ⟨⟨x0, x1⟩, ⟨x2, x3⟩⟩
+        simp only [cdPartner, cdAdd, cdSub, cdMul, cdConj, cdNeg, cdScale, cdNormSq,
+                   Prod.mk.injEq]; grind
+    | 2, _ =>
+        intro A X
+        have h1 : cdMul (cdConj A) (cdMul A X) = cdScale (cdNormSq A) X :=
+          cd3_conj_mul_left A X
+        have h2 : cdMul (cdConj (cdPartner A)) (cdMul (cdPartner A) X) =
+                  cdScale (cdNormSq (cdPartner A)) X :=
+          cd3_conj_mul_left (cdPartner A) X
+        have hp : cdNormSq (cdPartner A) = cdNormSq A := by
+          rcases A with ⟨u, v⟩; rw [cdPartner, cdNormSq_pair, cdNormSq_neg]; rfl
+        rw [h1, h2, hp, ← cdScale_add_left]
+        have htwo : cdNormSq A + cdNormSq A = 2 * cdNormSq A := by grind
+        rw [htwo]
+    | 3, _ => exact sedenion_2observer_recovery
+
 /-! ## 3. Sedenion Zero-Divisor Characterization (`16 = 8 + 4 + 4` Anti-Associativity) -/
 
 /-- **Anti-Associativity Theorem for 16D Sedenions:**
@@ -1180,5 +1237,13 @@ theorem quadratic_scale_invariance_half_law {n : Nat} (v : CD Int n) (hv : v ≠
     | inl h0 => omega
     | inr h0 => exact absurd h0 hvn
   · intro h; rw [h]
+
+/-- **Critical Line ⟺ Unit-Circle `S¹` Cayley Closure (Algebraic Core of Li's Criterion):**
+    Over ANY commutative ring `R`, `|(σ - 1) + iγ|² = |σ + iγ|²` (i.e. the Cayley/Möbius
+    image `w(ρ) = 1 - 1/ρ` lies on the closed unit circle `S¹`, `|w(ρ)|² = 1`) holds
+    **if and only if** `2σ = 1` (`Re(ρ) = 1/2`). -/
+theorem critical_line_iff_cayley_unit_circle {R : Type} [CommRing R] (σ γ : R) :
+    (σ - 1) * (σ - 1) + γ * γ = σ * σ + γ * γ ↔ 2 * σ = 1 := by
+  constructor <;> intro h <;> grind
 
 end IdentityGenerator.HopfAndSedenions

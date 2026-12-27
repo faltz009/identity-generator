@@ -23,12 +23,17 @@ Every compiler (`compileBool`, `compileMulti`, `compileTuringStep`) is directly 
      and (iii) exact opposition (`∃ m ≠ 0, m+m = 0`) holds **iff `4 ≤ k ∧ k % 2 = 0`** —
      whose unique minimum admissible order is **`k = 4`** (`J`).
 
-2. **The Closed Measurement Frame & Forced Complex Multiplication:**
+2. **The Closed Measurement Frame, Linearization & Forced Complex Multiplication:**
    - `J_orthogonal`, `J_preserves_norm`, `J_sq_neg`, `J_fourth_id`.
    - `measurement_frame_exact`: Any unit reference `e` (`‖e‖² = 1`) and its quarter-turn
      `J e` form an exact orthonormal measurement frame decomposing every state
      `x = ⟨e, x⟩ e + ⟨J e, x⟩ (J e)` with exact Parseval conservation
      `‖x‖² = ⟨e, x⟩² + ⟨J e, x⟩²`.
+   - `sphere_linearization_expansion`, `sphere_linearization_iff_perpendicular`,
+     `tangent_uniquely_quarterTurn`: First-order norm preservation on `S¹`
+     (`‖e + ε v‖² = ‖e‖² + ε² ‖v‖²`) holds **iff** `v ⊥ e`, and every tangent direction
+     at unit `e` is uniquely `v = ⟨J e, v⟩ • (J e)` — unifying algebraic `J` with geometric
+     linearization (`T_e S¹ = span(J e)`).
    - `quarter_turn_forces_complex_mul` & `brahmagupta_fibonacci`: Requiring unit `(1, 0)`
      and `J² = -I` uniquely forces complex multiplication and norm preservation.
    - `iterLoop_add`, `iterLoop_mul`, `quarterTurn_completed_laps`: Counting = completed
@@ -230,6 +235,75 @@ theorem measurement_frame_exact {R : Type} [CommRing R]
   simp only [pairNormSq, pairDot] at he
   simp only [J, pairDot, pairNormSq, pairAdd, pairScale, Prod.mk.injEq]
   refine ⟨?_, ?_, ⟨?_, ?_⟩, ?_⟩ <;> grind
+
+/-- **Linearization on the Closed Sphere (`‖e + ε v‖² - ‖e‖² = 2 ε ⟨e, v⟩ + ε² ‖v‖²`):**
+    Expanding a displaced reference `e + ε v` separates first-order (linear) norm drift
+    `2 ε ⟨e, v⟩` from second-order (curvature) drift `ε² ‖v‖²`. -/
+theorem sphere_linearization_expansion {R : Type} [CommRing R]
+    (e v : Pair R) (ε : R) :
+    pairNormSq (pairAdd e (pairScale ε v)) - pairNormSq e =
+      2 * ε * pairDot e v + ε * ε * pairNormSq v := by
+  rcases e with ⟨e0, e1⟩
+  rcases v with ⟨v0, v1⟩
+  simp only [pairNormSq, pairDot, pairAdd, pairScale]
+  grind
+
+/-- **Perpendicularity ⟺ First-Order Linearization on `S¹`:**
+    Assuming `2`-cancellation (`x + x = 0 → x = 0`), a direction `v` preserves the norm
+    of `e` to first order (`‖e + ε v‖² = ‖e‖² + ε² ‖v‖²` for all `ε`) **if and only if**
+    `v` is perpendicular to `e` (`⟨e, v⟩ = 0`). -/
+theorem sphere_linearization_iff_perpendicular {R : Type} [CommRing R]
+    (h2 : ∀ x : R, x + x = 0 → x = 0)
+    (e v : Pair R) :
+    (∀ ε : R, pairNormSq (pairAdd e (pairScale ε v)) =
+      pairNormSq e + ε * ε * pairNormSq v) ↔ pairDot e v = 0 := by
+  constructor
+  · intro h
+    have h1 := h 1
+    have hexp := sphere_linearization_expansion e v 1
+    have h2dot : pairDot e v + pairDot e v = 0 := by
+      have hmul : 2 * (1 : R) * pairDot e v = 0 := by grind
+      grind
+    exact h2 (pairDot e v) h2dot
+  · intro hperp ε
+    have hexp := sphere_linearization_expansion e v ε
+    rw [hperp] at hexp
+    grind
+
+/-- **Tangent Space Uniqueness (`T_e S¹ = span(J e)`):**
+    At any unit reference `e` (`‖e‖² = 1`), every perpendicular/tangent direction `v`
+    (`⟨e, v⟩ = 0`) is uniquely a scalar multiple of the quarter-turn `J e`:
+    `v = ⟨J e, v⟩ • (J e)`. Thus algebraic `J` *is* the linearization of the circle. -/
+theorem tangent_uniquely_quarterTurn {R : Type} [CommRing R]
+    (e v : Pair R) (he : pairNormSq e = 1) (hperp : pairDot e v = 0) :
+    v = pairScale (pairDot (J e) v) (J e) := by
+  have hframe := (measurement_frame_exact e v he).2.2.1
+  rw [hperp] at hframe
+  rcases e with ⟨e0, e1⟩
+  rcases v with ⟨v0, v1⟩
+  simp only [pairAdd, pairScale, J, pairDot, Prod.mk.injEq] at hframe ⊢
+  grind
+
+/-- Canonical symplectic 2-form induced directly by the quarter-turn generator:
+    `ω(u, v) = ⟨J u, v⟩` (the phase-space area form of Hamiltonian mechanics). -/
+def sympForm {R : Type} [CommRing R] (u v : Pair R) : R :=
+  pairDot (J u) v
+
+/-- **Symplectic Geometry Directly From `J`:**
+    `ω(u, v) = ⟨J u, v⟩` is alternating (`ω(u, u) = 0`), skew-symmetric (`ω(u, v) = -ω(v, u)`),
+    bilinear, `J`-invariant (`ω(Ju, Jv) = ω(u, v)`), and non-degenerate (`ω((1,0), (0,1)) = 1`). -/
+theorem symplectic_form_from_J {R : Type} [CommRing R] (r : R) (u v w : Pair R) :
+    sympForm u u = 0 ∧
+    sympForm u v = -sympForm v u ∧
+    sympForm (J u) (J v) = sympForm u v ∧
+    sympForm (pairScale r u) v = r * sympForm u v ∧
+    sympForm (pairAdd u w) v = sympForm u v + sympForm w v ∧
+    sympForm ((1 : R), 0) (0, 1) = 1 := by
+  rcases u with ⟨u0, u1⟩
+  rcases v with ⟨v0, v1⟩
+  rcases w with ⟨w0, w1⟩
+  simp only [sympForm, pairDot, pairScale, pairAdd, J]
+  grind
 
 /-! ## 3. Implicit Perpendicularity, Forced Complex Multiplication & Loop Counting -/
 
