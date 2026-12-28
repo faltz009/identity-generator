@@ -57,7 +57,7 @@
 
   <!-- Title Bar -->
   <text x="58" y="52" fill="#F8FAFC" font-size="27" font-weight="700" letter-spacing="1.4">THE IDENTITY GENERATOR</text>
-  <text x="58" y="80" fill="#94A3B8" font-size="14.8">One minimal measurement (S¹) → Forced geometry (S³ ⊂ S⁷ ⊂ S¹⁵) → Every finite structure and process</text>
+  <text x="58" y="80" fill="#94A3B8" font-size="14.8">Difference → Order → Context → Complementarity (S¹ ⊂ S³ ⊂ S⁷ ⊂ S¹⁵) — from one minimal measurement</text>
   <line x1="58" y1="96" x2="1702" y2="96" stroke="#1E293B" stroke-width="1.5"/>
 
   <!-- ================================================================== -->
@@ -174,8 +174,8 @@
   <rect x="945" y="114" width="757" height="172" rx="10" fill="#0F172A" stroke="#F59E0B" stroke-width="1.9"/>
   <rect x="945" y="114" width="8" height="172" rx="3" fill="#F59E0B"/>
   <text x="974" y="149" fill="#FCD34D" font-size="18" font-weight="700">4. S¹⁵ (16D = 8 + 8) — Complementarity, Zeta &amp; Phase Transitions</text>
-  <text x="974" y="185" fill="#E2E8F0" font-size="14.4">Every balanced pair looks identical under G₂: content drops out, leaving irreducible</text>
-  <text x="974" y="208" fill="#E2E8F0" font-size="14.4">identity itself. One view goes blind (A · X = 0); turning 90° to A' recovers 100%.</text>
+  <text x="974" y="185" fill="#E2E8F0" font-size="14.4">Every imaginary balanced orthogonal pair looks identical under G₂: content drops</text>
+  <text x="974" y="208" fill="#E2E8F0" font-size="14.4">out, leaving irreducible identity. One view goes blind (A · X = 0); 90° A' sees 100%.</text>
   <text x="974" y="242" fill="#FDE68A" font-size="14" font-weight="600">One 1/2-balance zero law governs Zeta/primality (Re(s) = 1/2) &amp; phase transitions (T꜀).</text>
   <text x="974" y="268" fill="#94A3B8" font-size="12.6">Above 16D, 2ᵏ frames fold any 2ⁿ space without loss (orthogonal ⟺ 1/2-balanced).</text>
 
@@ -184,12 +184,12 @@
   <rect x="1176" y="290" width="296" height="23" rx="4" fill="#0B1220" stroke="#F43F5E" stroke-width="1.1"/>
   <text x="1324" y="305" fill="#FDA4AF" font-size="11.5" font-weight="700" text-anchor="middle">HURWITZ CEILING · LIMIT OF ONE REFERENCE</text>
 
-  <!-- Card 3: S7 (8D = 4 + 4 — Concepts & Coupling) -->
+  <!-- Card 3: S7 (8D = 4 + 4 — Context & Abstraction) -->
   <rect x="945" y="322" width="757" height="156" rx="10" fill="#0F172A" stroke="#A78BFA" stroke-width="1.9"/>
   <rect x="945" y="322" width="8" height="156" rx="3" fill="#A78BFA"/>
-  <text x="974" y="357" fill="#DDD6FE" font-size="18" font-weight="700">3. S⁷ (8D = 4 + 4) — Concepts &amp; Coupling</text>
-  <text x="974" y="394" fill="#E2E8F0" font-size="14.4">Every concept is a pair where each side has its own 3 + 1 identity (hot/cold, wave/particle).</text>
-  <text x="974" y="427" fill="#DDD6FE" font-size="14" font-weight="600">Grouping matters ((ab)c ≠ a(bc)), yet one view still sees everything — zero blind spots.</text>
+  <text x="974" y="357" fill="#DDD6FE" font-size="18" font-weight="700">3. S⁷ (8D = 4 + 4) — Concepts, Context &amp; Abstraction</text>
+  <text x="974" y="394" fill="#E2E8F0" font-size="14.4">Identity + opposition + context: two 3 + 1 frames whose relation survives rotation.</text>
+  <text x="974" y="427" fill="#DDD6FE" font-size="14" font-weight="600">Order at S³ becomes grouping at S⁷ ((ab)ℓ = a(bℓ) ⟺ ab = ba) — zero blind spots.</text>
   <text x="974" y="455" fill="#CBD5E1" font-size="13.2">Widest lossless lens into an unbounded 2ⁿ space; 16D's zeros are its symmetries (G₂).</text>
 
   <!-- Card 2: S3 (3 + 1 = 2 + 2 — Sequential Spacetime) -->
@@ -207,13 +207,13 @@
   <text x="974" y="754" fill="#E2E8F0" font-size="14.5">To exist is to interact: fix a reference (1), move perpendicularly (i = linearization),</text>
   <text x="974" y="778" fill="#E2E8F0" font-size="14.5">and close the loop (e<tspan baseline-shift="super" font-size="10.5">iπ</tspan> + 1 = 0). Unique minimum distinction with exact -1.</text>
   <text x="974" y="814" fill="#BAE6FD" font-size="14" font-weight="600">Generates every Boolean gate &amp; Turing step — observer and information swap roles.</text>
-  <text x="974" y="852" fill="#7DD3FC" font-size="12.2">Machine-checked in pure Lean 4.37.1 · 5 linear layers · 278 theorems · zero Mathlib · zero sorry · zero custom axioms.</text>
+  <text x="974" y="852" fill="#7DD3FC" font-size="12.2">Machine-checked in pure Lean 4.37.1 · 5 linear layers · 282 theorems · zero Mathlib · zero sorry · zero custom axioms.</text>
 
   <!-- ================================================================== -->
   <!-- BOTTOM SUMMARY BAR                                                 -->
   <!-- ================================================================== -->
   <rect x="58" y="918" width="1644" height="54" rx="8" fill="#0F172A" stroke="#334155" stroke-width="1.4"/>
   <text x="880" y="950" fill="#F8FAFC" font-size="14.2" font-weight="600" text-anchor="middle">
-    <tspan fill="#38BDF8">1+1 · S¹ (measurement)</tspan><tspan fill="#64748B">&#160;&#160;⟶&#160;&#160;</tspan><tspan fill="#FEF08A">2+2 · S³ (one 3+1 face)</tspan><tspan fill="#64748B">&#160;&#160;⟶&#160;&#160;</tspan><tspan fill="#C4B5FD">4+4 · S⁷ (concept pair)</tspan><tspan fill="#64748B">&#160;&#160;⟶&#160;&#160;</tspan><tspan fill="#FBBF24">8+8 · S¹⁵ (complementarity, Zeta &amp; criticality)</tspan>
+    <tspan fill="#38BDF8">S¹ · Difference (1+1)</tspan><tspan fill="#64748B">&#160;&#160;⟶&#160;&#160;</tspan><tspan fill="#FEF08A">S³ · Order (3+1)</tspan><tspan fill="#64748B">&#160;&#160;⟶&#160;&#160;</tspan><tspan fill="#C4B5FD">S⁷ · Context (4+4)</tspan><tspan fill="#64748B">&#160;&#160;⟶&#160;&#160;</tspan><tspan fill="#FBBF24">S¹⁵ · Complementarity, Zeta &amp; Criticality (8+8)</tspan>
   </text>
 </svg>

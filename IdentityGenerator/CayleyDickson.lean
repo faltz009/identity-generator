@@ -758,6 +758,490 @@ theorem hurwitz_albert_doubling_unique {R : Type} [CommRing R] {A : Type}
       C.add_assoc, ← C.add_assoc (C.mul a c),
       C.add_comm (C.mul (C.mul b (C.conj c)) l), C.add_assoc]
 
+/-- Minimal inner-product algebra with bilinear multiplication and unit `one` — NO
+    involution, NO alternativity, and NO global norm composition assumed. -/
+structure TwoRefAlg (R : Type) [CommRing R] (A : Type) where
+  zero : A
+  one  : A
+  add  : A → A → A
+  neg  : A → A
+  smul : R → A → A
+  mul  : A → A → A
+  dot  : A → A → R
+  add_comm : ∀ x y, add x y = add y x
+  add_assoc : ∀ x y z, add (add x y) z = add x (add y z)
+  add_zero : ∀ x, add x zero = x
+  add_neg : ∀ x, add x (neg x) = zero
+  smul_zero : ∀ x, smul 0 x = zero
+  smul_one : ∀ x, smul 1 x = x
+  smul_add_left : ∀ r s x, smul (r + s) x = add (smul r x) (smul s x)
+  smul_add_right : ∀ r x y, smul r (add x y) = add (smul r x) (smul r y)
+  smul_mul : ∀ r s x, smul (r * s) x = smul r (smul s x)
+  mul_one_left : ∀ x, mul one x = x
+  mul_one_right : ∀ x, mul x one = x
+  mul_add_left : ∀ x y z, mul (add x y) z = add (mul x z) (mul y z)
+  mul_add_right : ∀ x y z, mul x (add y z) = add (mul x y) (mul x z)
+  mul_smul_left : ∀ r x y, mul (smul r x) y = smul r (mul x y)
+  mul_smul_right : ∀ r x y, mul x (smul r y) = smul r (mul x y)
+  dot_comm : ∀ x y, dot x y = dot y x
+  dot_add_left : ∀ x y z, dot (add x y) z = dot x z + dot y z
+  dot_smul_left : ∀ r x y, dot (smul r x) y = r * dot x y
+  dot_one : dot one one = 1
+  dot_nondeg : ∀ x y, (∀ z, dot x z = dot y z) → x = y
+
+/-- Derived conjugation `x̄ = 2⟨x, 1⟩·1 - x` inside any `TwoRefAlg` (not assumed as an axiom). -/
+def TwoRefAlg.conj {R : Type} [CommRing R] {A : Type} (T : TwoRefAlg R A) (x : A) : A :=
+  T.add (T.smul (2 * T.dot x T.one) T.one) (T.neg x)
+
+/-- **Two-Reference Uniqueness of Cayley–Dickson Doubling (Survives at 16D and Beyond!):**
+    In ANY inner-product algebra with bilinear multiplication and unit `1` (over ANY commutative
+    ring `R` — NO involution, NO alternativity, NO global norm composition assumed), suppose for
+    just the two reference directions `f ∈ {1, l}` (`‖l‖² = 1`, `l ⊥ B`), states indistinguishable
+    on `f` remain indistinguishable after any common left or right multiplication:
+      `x ⊥ f → x·z ⊥ f·z ∧ z·x ⊥ z·f`.
+    Then multiplication on `B ⊕ B·l` is UNIQUELY FORCED to be the Cayley–Dickson rule:
+      `(a + b·l)(c + d·l) = (a·c - d̄·b) + (d·a + b·c̄)·l`. -/
+theorem two_reference_doubling_unique {R : Type} [CommRing R] {A : Type}
+    (T : TwoRefAlg R A)
+    (B : A → Prop)
+    (hB_one : B T.one)
+    (hB_add : ∀ {x y}, B x → B y → B (T.add x y))
+    (hB_neg : ∀ {x}, B x → B (T.neg x))
+    (hB_smul : ∀ (r : R) {x}, B x → B (T.smul r x))
+    (hB_mul : ∀ {x y}, B x → B y → B (T.mul x y))
+    (l : A) (hl_unit : T.dot l l = 1) (hl_perp : ∀ {x}, B x → T.dot x l = 0)
+    (hkeep1_L : ∀ x z, T.dot x T.one = 0 → T.dot (T.mul x z) z = 0)
+    (hkeep1_R : ∀ x z, T.dot x T.one = 0 → T.dot (T.mul z x) z = 0)
+    (hkeepL_L : ∀ x z, T.dot x l = 0 → T.dot (T.mul x z) (T.mul l z) = 0)
+    (hkeepL_R : ∀ x z, T.dot x l = 0 → T.dot (T.mul z x) (T.mul z l) = 0)
+    (a b c d : A) (ha : B a) (hb : B b) (hc : B c) (hd : B d) :
+    T.mul (T.add a (T.mul b l)) (T.add c (T.mul d l)) =
+      T.add (T.add (T.mul a c) (T.neg (T.mul (T.conj d) b)))
+            (T.mul (T.add (T.mul d a) (T.mul b (T.conj c))) l) := by
+  -- Basic vector-space helpers
+  have hadd_zero_left : ∀ x, T.add T.zero x = x := fun x => by
+    rw [T.add_comm, T.add_zero]
+  have hadd_cancel : ∀ x y z, T.add x y = T.add x z → y = z := fun x y z h => by
+    have h1 := congrArg (T.add (T.neg x)) h
+    rw [← T.add_assoc, ← T.add_assoc, T.add_comm (T.neg x) x, T.add_neg,
+        hadd_zero_left, hadd_zero_left] at h1
+    exact h1
+  have hneg_unique : ∀ x y, T.add x y = T.zero → x = T.neg y := fun x y h => by
+    have h1 : T.add y x = T.add y (T.neg y) := by rw [T.add_comm, h, T.add_neg]
+    exact hadd_cancel y x (T.neg y) h1
+  have hneg_neg : ∀ x, T.neg (T.neg x) = x := fun x => by
+    symm; exact hneg_unique x (T.neg x) (T.add_neg x)
+  have hsmul_neg1 : ∀ x, T.smul (-1 : R) x = T.neg x := fun x => by
+    apply hneg_unique
+    have h1 : T.add (T.smul (-1 : R) x) (T.smul (1 : R) x) = T.zero := by
+      rw [← T.smul_add_left]
+      have h0 : (-1 : R) + 1 = 0 := by grind
+      rw [h0, T.smul_zero]
+    rw [T.smul_one] at h1
+    exact h1
+  have hneg_add : ∀ x y, T.neg (T.add x y) = T.add (T.neg x) (T.neg y) := fun x y => by
+    rw [← hsmul_neg1, T.smul_add_right, hsmul_neg1, hsmul_neg1]
+  have hmul_neg_left : ∀ x y, T.mul (T.neg x) y = T.neg (T.mul x y) := fun x y => by
+    rw [← hsmul_neg1, T.mul_smul_left, hsmul_neg1]
+  have hmul_neg_right : ∀ x y, T.mul x (T.neg y) = T.neg (T.mul x y) := fun x y => by
+    rw [← hsmul_neg1, T.mul_smul_right, hsmul_neg1]
+  have hdot_add_right : ∀ x y z, T.dot x (T.add y z) = T.dot x y + T.dot x z := fun x y z => by
+    rw [T.dot_comm, T.dot_add_left, T.dot_comm y x, T.dot_comm z x]
+  have hdot_smul_right : ∀ r x y, T.dot x (T.smul r y) = r * T.dot x y := fun r x y => by
+    rw [T.dot_comm, T.dot_smul_left, T.dot_comm y x]
+  have hdot_neg_left : ∀ x y, T.dot (T.neg x) y = -T.dot x y := fun x y => by
+    rw [← hsmul_neg1, T.dot_smul_left]; grind
+  have hdot_neg_right : ∀ x y, T.dot x (T.neg y) = -T.dot x y := fun x y => by
+    rw [T.dot_comm, hdot_neg_left, T.dot_comm]
+  have hB_conj : ∀ {x}, B x → B (T.conj x) := fun hx =>
+    hB_add (hB_smul _ hB_one) (hB_neg hx)
+  have hconj_add : ∀ x y, T.conj (T.add x y) = T.add (T.conj x) (T.conj y) := fun x y => by
+    apply T.dot_nondeg; intro w
+    simp only [TwoRefAlg.conj, T.dot_add_left, T.dot_smul_left, hdot_neg_left]; grind
+  have hconj_smul : ∀ r x, T.conj (T.smul r x) = T.smul r (T.conj x) := fun r x => by
+    apply T.dot_nondeg; intro w
+    simp only [TwoRefAlg.conj, T.dot_add_left, T.dot_smul_left, hdot_neg_left]; grind
+  have hconj_invol : ∀ x, T.conj (T.conj x) = x := fun x => by
+    apply T.dot_nondeg; intro w
+    simp only [TwoRefAlg.conj, T.dot_add_left, T.dot_smul_left, T.dot_one, hdot_neg_left]; grind
+  have hconj_one : T.conj T.one = T.one := by
+    apply T.dot_nondeg; intro w
+    simp only [TwoRefAlg.conj, T.dot_add_left, T.dot_smul_left, T.dot_one, hdot_neg_left]; grind
+  -- Step 1: First reference (1) determines the left and right adjoints
+  have hdiag_L : ∀ x z, T.dot (T.mul x z) z = T.dot x T.one * T.dot z z := by
+    intro x z
+    let xp := T.add x (T.neg (T.smul (T.dot x T.one) T.one))
+    have hxp : T.dot xp T.one = 0 := by
+      simp only [xp, T.dot_add_left, hdot_neg_left, T.dot_smul_left, T.dot_one]; grind
+    have h0 := hkeep1_L xp z hxp
+    simp only [xp, T.mul_add_left, hmul_neg_left, T.mul_smul_left, T.mul_one_left,
+               T.dot_add_left, hdot_neg_left, T.dot_smul_left] at h0
+    grind
+  have hdiag_R : ∀ x z, T.dot (T.mul z x) z = T.dot x T.one * T.dot z z := by
+    intro x z
+    let xp := T.add x (T.neg (T.smul (T.dot x T.one) T.one))
+    have hxp : T.dot xp T.one = 0 := by
+      simp only [xp, T.dot_add_left, hdot_neg_left, T.dot_smul_left, T.dot_one]; grind
+    have h0 := hkeep1_R xp z hxp
+    simp only [xp, T.mul_add_right, hmul_neg_right, T.mul_smul_right, T.mul_one_right,
+               T.dot_add_left, hdot_neg_left, T.dot_smul_left] at h0
+    grind
+  have hadj_L : ∀ x y z, T.dot (T.mul x y) z = T.dot y (T.mul (T.conj x) z) := by
+    intro x y z
+    have h := hdiag_L x (T.add y z)
+    rw [T.mul_add_right, T.dot_add_left, hdot_add_right, hdot_add_right,
+        hdiag_L x y, hdiag_L x z, T.dot_add_left, hdot_add_right, hdot_add_right,
+        T.dot_comm z y] at h
+    simp only [TwoRefAlg.conj, T.mul_add_left, hmul_neg_left, T.mul_smul_left, T.mul_one_left,
+               hdot_add_right, hdot_neg_right, hdot_smul_right]
+    rw [T.dot_comm y (T.mul x z)]
+    grind
+  have hadj_R : ∀ x y z, T.dot (T.mul y x) z = T.dot y (T.mul z (T.conj x)) := by
+    intro x y z
+    have h := hdiag_R x (T.add y z)
+    rw [T.mul_add_left, T.dot_add_left, hdot_add_right, hdot_add_right,
+        hdiag_R x y, hdiag_R x z, T.dot_add_left, hdot_add_right, hdot_add_right,
+        T.dot_comm z y] at h
+    simp only [TwoRefAlg.conj, T.mul_add_right, hmul_neg_right, T.mul_smul_right, T.mul_one_right,
+               hdot_add_right, hdot_neg_right, hdot_smul_right]
+    rw [T.dot_comm y (T.mul z x)]
+    grind
+  have hmul_conj_L : ∀ x, T.mul (T.conj x) x = T.smul (T.dot x x) T.one := by
+    intro x
+    apply T.dot_nondeg; intro y
+    rw [hadj_L, hconj_invol, T.dot_comm, hdiag_R y x, T.dot_smul_left, T.dot_comm y T.one]; grind
+  have hl_one : T.dot l T.one = 0 := by
+    rw [T.dot_comm]; exact hl_perp hB_one
+  have hconj_l : T.conj l = T.neg l := by
+    apply T.dot_nondeg; intro w
+    simp only [TwoRefAlg.conj, hl_one, T.dot_add_left, T.dot_smul_left, hdot_neg_left]; grind
+  have hl_sq : T.mul l l = T.neg T.one := by
+    have h := hmul_conj_L l
+    rw [hconj_l, hmul_neg_left, hl_unit, T.smul_one] at h
+    have h' := congrArg T.neg h
+    rw [hneg_neg] at h'
+    exact h'
+  have hconj_mul : ∀ x y, T.conj (T.mul x y) = T.mul (T.conj y) (T.conj x) := by
+    have himag : ∀ u v, T.dot u T.one = 0 → T.dot v T.one = 0 →
+        T.conj (T.mul u v) = T.mul (T.conj v) (T.conj u) := by
+      intro u v hu hv
+      have hcu : T.conj u = T.neg u := by
+        apply T.dot_nondeg; intro w
+        simp only [TwoRefAlg.conj, hu, T.dot_add_left, T.dot_smul_left, hdot_neg_left]; grind
+      have hcv : T.conj v = T.neg v := by
+        apply T.dot_nondeg; intro w
+        simp only [TwoRefAlg.conj, hv, T.dot_add_left, T.dot_smul_left, hdot_neg_left]; grind
+      have hsum := hmul_conj_L (T.add u v)
+      have hu2 : T.neg (T.mul u u) = T.smul (T.dot u u) T.one := by
+        have h := hmul_conj_L u; rw [hcu, hmul_neg_left] at h; exact h
+      have hv2 : T.neg (T.mul v v) = T.smul (T.dot v v) T.one := by
+        have h := hmul_conj_L v; rw [hcv, hmul_neg_left] at h; exact h
+      have hdot_uv : T.dot (T.mul u v) T.one = -T.dot u v := by
+        rw [hadj_L, hcu, hmul_neg_left, T.mul_one_right, hdot_neg_right, T.dot_comm]
+      apply T.dot_nondeg; intro w
+      have hsw := congrArg (fun p => T.dot p w) hsum
+      have huw := congrArg (fun p => T.dot p w) hu2
+      have hvw := congrArg (fun p => T.dot p w) hv2
+      rw [hconj_add, hcu, hcv, T.mul_add_left, T.mul_add_right, T.mul_add_right,
+          hmul_neg_left, hmul_neg_left, hmul_neg_left, hmul_neg_left,
+          T.dot_add_left, T.dot_add_left, T.dot_add_left,
+          hdot_neg_left, hdot_neg_left, hdot_neg_left, hdot_neg_left,
+          T.dot_smul_left, T.dot_add_left, hdot_add_right, hdot_add_right,
+          T.dot_comm v u] at hsw
+      rw [hdot_neg_left, T.dot_smul_left] at huw hvw
+      rw [hcu, hcv, hmul_neg_left, hmul_neg_right, hneg_neg]
+      simp only [TwoRefAlg.conj, hdot_uv, T.dot_add_left, T.dot_smul_left, hdot_neg_left]
+      grind
+    intro x y
+    let rx := T.dot x T.one
+    let ry := T.dot y T.one
+    let ux := T.add x (T.neg (T.smul rx T.one))
+    let uy := T.add y (T.neg (T.smul ry T.one))
+    have hux : T.dot ux T.one = 0 := by
+      simp only [ux, rx, T.dot_add_left, hdot_neg_left, T.dot_smul_left, T.dot_one]; grind
+    have huy : T.dot uy T.one = 0 := by
+      simp only [uy, ry, T.dot_add_left, hdot_neg_left, T.dot_smul_left, T.dot_one]; grind
+    have hx_eq : x = T.add (T.smul rx T.one) ux := by
+      apply T.dot_nondeg; intro w
+      simp only [ux, T.dot_add_left, hdot_neg_left, T.dot_smul_left]; grind
+    have hy_eq : y = T.add (T.smul ry T.one) uy := by
+      apply T.dot_nondeg; intro w
+      simp only [uy, T.dot_add_left, hdot_neg_left, T.dot_smul_left]; grind
+    have hxy : T.mul x y =
+        T.add (T.add (T.smul (rx * ry) T.one) (T.smul rx uy))
+              (T.add (T.smul ry ux) (T.mul ux uy)) := by
+      have h0 : T.mul x y = T.mul (T.add (T.smul rx T.one) ux) (T.add (T.smul ry T.one) uy) := by
+        rw [← hx_eq, ← hy_eq]
+      rw [h0, T.mul_add_left (T.smul rx T.one) ux,
+          T.mul_add_right (T.smul rx T.one) (T.smul ry T.one) uy,
+          T.mul_add_right ux (T.smul ry T.one) uy,
+          T.mul_smul_left, T.mul_smul_right, T.mul_smul_left, T.mul_smul_right,
+          T.mul_one_left, T.mul_one_left, T.mul_one_right, T.smul_mul]
+    have hcycx : T.mul (T.conj y) (T.conj x) =
+        T.add (T.add (T.smul (ry * rx) T.one) (T.smul ry (T.conj ux)))
+              (T.add (T.smul rx (T.conj uy)) (T.mul (T.conj uy) (T.conj ux))) := by
+      have h0 : T.mul (T.conj y) (T.conj x) =
+          T.mul (T.conj (T.add (T.smul ry T.one) uy)) (T.conj (T.add (T.smul rx T.one) ux)) := by
+        rw [← hx_eq, ← hy_eq]
+      rw [h0, hconj_add (T.smul ry T.one) uy, hconj_add (T.smul rx T.one) ux,
+          hconj_smul ry T.one, hconj_smul rx T.one, hconj_one,
+          T.mul_add_left (T.smul ry T.one) (T.conj uy),
+          T.mul_add_right (T.smul ry T.one) (T.smul rx T.one) (T.conj ux),
+          T.mul_add_right (T.conj uy) (T.smul rx T.one) (T.conj ux),
+          T.mul_smul_left, T.mul_smul_right, T.mul_smul_left, T.mul_smul_right,
+          T.mul_one_left, T.mul_one_left, T.mul_one_right, T.smul_mul]
+    rw [hxy, hcycx, hconj_add, hconj_add, hconj_add, hconj_smul, hconj_smul, hconj_smul,
+        hconj_one, himag ux uy hux huy]
+    apply T.dot_nondeg; intro w
+    simp only [T.dot_add_left, T.dot_smul_left]; grind
+  -- Step 2: Second reference (l) fixes how l moves through products
+  have hcomm_L : ∀ x z, T.dot x l = 0 → T.mul x (T.mul l z) = T.mul l (T.mul (T.conj x) z) := by
+    intro x z hxl
+    have hcx_l : T.dot (T.conj x) l = 0 := by
+      simp only [TwoRefAlg.conj, T.dot_add_left, T.dot_smul_left, hdot_neg_left,
+                 hl_perp hB_one, hxl]; grind
+    have hpol : ∀ u w, T.dot (T.mul (T.conj x) u) (T.mul l w) +
+                       T.dot (T.mul (T.conj x) w) (T.mul l u) = 0 := by
+      intro u w
+      have h := hkeepL_L (T.conj x) (T.add u w) hcx_l
+      rw [T.mul_add_right, T.mul_add_right, T.dot_add_left, hdot_add_right, hdot_add_right,
+          hkeepL_L (T.conj x) u hcx_l, hkeepL_L (T.conj x) w hcx_l] at h
+      grind
+    apply T.dot_nondeg; intro w
+    have h := hpol z w
+    have ht1 : T.dot (T.mul (T.conj x) z) (T.mul l w) = -T.dot (T.mul l (T.mul (T.conj x) z)) w := by
+      rw [T.dot_comm, hadj_L l w (T.mul (T.conj x) z), hconj_l, hmul_neg_left,
+          hdot_neg_right, T.dot_comm]
+    have ht2 : T.dot (T.mul (T.conj x) w) (T.mul l z) = T.dot (T.mul x (T.mul l z)) w := by
+      rw [hadj_L (T.conj x) w (T.mul l z), hconj_invol, T.dot_comm]
+    rw [ht1, ht2] at h
+    grind
+  have hcomm_R : ∀ x z, T.dot x l = 0 → T.mul (T.mul z l) x = T.mul (T.mul z (T.conj x)) l := by
+    intro x z hxl
+    have hcx_l : T.dot (T.conj x) l = 0 := by
+      simp only [TwoRefAlg.conj, T.dot_add_left, T.dot_smul_left, hdot_neg_left,
+                 hl_perp hB_one, hxl]; grind
+    have hpol : ∀ u w, T.dot (T.mul u (T.conj x)) (T.mul w l) +
+                       T.dot (T.mul w (T.conj x)) (T.mul u l) = 0 := by
+      intro u w
+      have h := hkeepL_R (T.conj x) (T.add u w) hcx_l
+      rw [T.mul_add_left, T.mul_add_left, T.dot_add_left, hdot_add_right, hdot_add_right,
+          hkeepL_R (T.conj x) u hcx_l, hkeepL_R (T.conj x) w hcx_l] at h
+      grind
+    apply T.dot_nondeg; intro w
+    have h := hpol z w
+    have ht1 : T.dot (T.mul z (T.conj x)) (T.mul w l) = -T.dot (T.mul (T.mul z (T.conj x)) l) w := by
+      rw [T.dot_comm, hadj_R l w (T.mul z (T.conj x)), hconj_l, hmul_neg_right,
+          hdot_neg_right, T.dot_comm]
+    have ht2 : T.dot (T.mul w (T.conj x)) (T.mul z l) = T.dot (T.mul (T.mul z l) x) w := by
+      rw [hadj_R (T.conj x) w (T.mul z l), hconj_invol, T.dot_comm]
+    rw [ht1, ht2] at h
+    grind
+  -- Prove (z · l) · l = -z for all z
+  have hR_l_sq : ∀ z, T.mul (T.mul z l) l = T.neg z := by
+    have hR_comm_sq : ∀ x z, T.mul (T.mul (T.mul z l) l) x = T.mul (T.mul (T.mul z x) l) l := by
+      intro x z
+      let xp := T.add x (T.neg (T.smul (T.dot x l) l))
+      have hxp : T.dot xp l = 0 := by
+        simp only [xp, T.dot_add_left, hdot_neg_left, T.dot_smul_left, hl_unit]; grind
+      have hcxp : T.dot (T.conj xp) l = 0 := by
+        simp only [TwoRefAlg.conj, T.dot_add_left, T.dot_smul_left, hdot_neg_left,
+                   hl_perp hB_one, hxp]; grind
+      have hstep : T.mul (T.mul (T.mul z l) l) xp = T.mul (T.mul (T.mul z xp) l) l := by
+        rw [hcomm_R xp (T.mul z l) hxp, hcomm_R (T.conj xp) z hcxp, hconj_invol]
+      have hx_eq : x = T.add xp (T.smul (T.dot x l) l) := by
+        apply T.dot_nondeg; intro w
+        simp only [xp, T.dot_add_left, hdot_neg_left, T.dot_smul_left]; grind
+      have hL_eq : T.mul (T.mul (T.mul z l) l) x =
+          T.mul (T.mul (T.mul z l) l) (T.add xp (T.smul (T.dot x l) l)) := by rw [← hx_eq]
+      have hR_eq : T.mul (T.mul (T.mul z x) l) l =
+          T.mul (T.mul (T.mul z (T.add xp (T.smul (T.dot x l) l))) l) l := by rw [← hx_eq]
+      rw [hL_eq, hR_eq, T.mul_add_right (T.mul (T.mul z l) l) xp,
+          T.mul_add_right z xp, T.mul_add_left (T.mul z xp),
+          T.mul_add_left (T.mul (T.mul z xp) l),
+          T.mul_smul_right, T.mul_smul_right, T.mul_smul_left, T.mul_smul_left, hstep]
+    intro z
+    have h := hR_comm_sq z T.one
+    rw [T.mul_one_left, T.mul_one_left, hl_sq, hmul_neg_left, T.mul_one_left] at h
+    exact h.symm
+  -- Step 4: Derive the three forced cross terms
+  have hswap_l : ∀ {x}, B x → T.mul x l = T.mul l (T.conj x) := by
+    intro x hx
+    have h := hcomm_L x T.one (hl_perp hx)
+    rw [T.mul_one_right, T.mul_one_right] at h; exact h
+  -- Cross term 1 (for any u, v ∈ B): u · (v · l) = (v · u) · l
+  have hcross1 : ∀ {u v}, B u → B v → T.mul u (T.mul v l) = T.mul (T.mul v u) l := by
+    intro u v hu hv
+    rw [hswap_l hv, hcomm_L u (T.conj v) (hl_perp hu)]
+    have hvu : B (T.mul v u) := hB_mul hv hu
+    rw [hswap_l hvu, hconj_mul]
+  have h1 : T.mul a (T.mul d l) = T.mul (T.mul d a) l := hcross1 ha hd
+  -- Cross term 2: (b · l) · c = (b · c̄) · l
+  have h2 : T.mul (T.mul b l) c = T.mul (T.mul b (T.conj c)) l :=
+    hcomm_R c b (hl_perp hc)
+  -- Cross term 3: (b · l) · (d · l) = -(d̄ · b)
+  have h3 : T.mul (T.mul b l) (T.mul d l) = T.neg (T.mul (T.conj d) b) := by
+    have hR_gen : ∀ x z,
+        T.mul (T.mul z l) x = T.add (T.mul (T.mul z (T.conj x)) l) (T.neg (T.smul (2 * T.dot x l) z)) := by
+      intro x z
+      let xp := T.add x (T.neg (T.smul (T.dot x l) l))
+      have hxp : T.dot xp l = 0 := by
+        simp only [xp, T.dot_add_left, hdot_neg_left, T.dot_smul_left, hl_unit]; grind
+      have hx_eq : x = T.add xp (T.smul (T.dot x l) l) := by
+        apply T.dot_nondeg; intro w
+        simp only [xp, T.dot_add_left, hdot_neg_left, T.dot_smul_left]; grind
+      have hcx_eq : T.conj x = T.add (T.conj xp) (T.neg (T.smul (T.dot x l) l)) := by
+        apply T.dot_nondeg; intro w
+        have hw := congrArg (fun p => T.dot p w) hx_eq
+        simp only [TwoRefAlg.conj, xp, T.dot_add_left, hdot_neg_left, T.dot_smul_left, hl_one] at hw ⊢
+        grind
+      have hL_part : T.mul (T.mul z l) x = T.add (T.mul (T.mul z (T.conj xp)) l) (T.smul (T.dot x l) (T.neg z)) := by
+        have h0 : T.mul (T.mul z l) x = T.mul (T.mul z l) (T.add xp (T.smul (T.dot x l) l)) := by
+          rw [← hx_eq]
+        rw [h0, T.mul_add_right, T.mul_smul_right, hR_l_sq z, hcomm_R xp z hxp]
+      have hR_part : T.mul (T.mul z (T.conj x)) l =
+          T.add (T.mul (T.mul z (T.conj xp)) l) (T.neg (T.smul (T.dot x l) (T.neg z))) := by
+        have h0 : T.mul (T.mul z (T.conj x)) l =
+            T.mul (T.mul z (T.add (T.conj xp) (T.neg (T.smul (T.dot x l) l)))) l := by
+          rw [← hcx_eq]
+        rw [h0, T.mul_add_right, hmul_neg_right, T.mul_smul_right,
+            T.mul_add_left, hmul_neg_left, T.mul_smul_left, hR_l_sq z]
+      rw [hL_part, hR_part]
+      apply T.dot_nondeg; intro w
+      simp only [T.dot_add_left, hdot_neg_left, T.dot_smul_left]; grind
+    have hdl_one : T.dot (T.mul d l) T.one = 0 := by
+      rw [hadj_L, T.mul_one_right, T.dot_comm, hl_perp (hB_conj hd)]
+    have hconj_dl : T.conj (T.mul d l) = T.neg (T.mul d l) := by
+      apply T.dot_nondeg; intro w
+      simp only [TwoRefAlg.conj, hdl_one, T.dot_add_left, T.dot_smul_left, hdot_neg_left]; grind
+    have hdl_l : T.dot (T.mul d l) l = T.dot d T.one := by
+      rw [hadj_R, hconj_l, hmul_neg_right, hl_sq, hneg_neg]
+    have hstep := hR_gen (T.mul d l) b
+    rw [hconj_dl, hmul_neg_right, hmul_neg_left, hcross1 hb hd, hR_l_sq (T.mul d b), hneg_neg, hdl_l] at hstep
+    rw [hstep]
+    apply T.dot_nondeg; intro w
+    simp only [TwoRefAlg.conj, T.mul_add_left, hmul_neg_left, T.mul_smul_left, T.mul_one_left,
+               T.dot_add_left, hdot_neg_left, T.dot_smul_left]; grind
+  -- Assemble all four bilinear terms
+  rw [T.mul_add_left, T.mul_add_right, T.mul_add_right, h1, h2, h3, T.mul_add_left]
+  apply T.dot_nondeg; intro w
+  simp only [T.dot_add_left]; grind
+
+/-- **Consistency of the Two-Reference Distinction Rule Across ALL `n : Nat` (`16D, 32D, ...`):**
+    Even past `8D` where global norm composition fails, EVERY Cayley–Dickson level `CD R n`
+    satisfies both left/right conjugate adjointness (`⟨xy, z⟩ = ⟨y, x̄z⟩ = ⟨x, zȳ⟩`) AND exact
+    `1`- and `ℓ`-reading preservation under every common left or right multiplication. -/
+theorem cd_two_reference_consistent_all {R : Type} [CommRing R] : {n : Nat} →
+    (∀ x y z : CD R n, cdDot (cdMul x y) z = cdDot y (cdMul (cdConj x) z)) ∧
+    (∀ x y z : CD R n, cdDot (cdMul x y) z = cdDot x (cdMul z (cdConj y))) ∧
+    (∀ x z : CD R (n + 1), cdDot x cdOne = 0 →
+      cdDot (cdMul x z) z = 0 ∧ cdDot (cdMul z x) z = 0) ∧
+    (∀ x z : CD R (n + 1), cdDot x cdPerp = 0 →
+      cdDot (cdMul x z) (cdMul cdPerp z) = 0 ∧ cdDot (cdMul z x) (cdMul z cdPerp) = 0) := by
+  have hdot_add_L : ∀ {m : Nat} (u v w : CD R m), cdDot (cdAdd u v) w = cdDot u w + cdDot v w := by
+    intro m; induction m with
+    | zero => intro u v w; simp only [cdDot, cdAdd]; grind
+    | succ j ih => intro (u1, u2) (v1, v2) (w1, w2); simp only [cdDot, cdAdd, ih]; grind
+  have hdot_sub_L : ∀ {m : Nat} (u v w : CD R m), cdDot (cdSub u v) w = cdDot u w - cdDot v w := by
+    intro m; induction m with
+    | zero => intro u v w; simp only [cdDot, cdSub]; grind
+    | succ j ih => intro (u1, u2) (v1, v2) (w1, w2); simp only [cdDot, cdSub, ih]; grind
+  have hdot_neg_L : ∀ {m : Nat} (u v : CD R m), cdDot (cdNeg u) v = -cdDot u v := by
+    intro m; induction m with
+    | zero => intro u v; simp only [cdDot, cdNeg]; grind
+    | succ j ih => intro (u1, u2) (v1, v2); simp only [cdDot, cdNeg, ih]; grind
+  have hdot_conj : ∀ {m : Nat} (u v : CD R m), cdDot (cdConj u) (cdConj v) = cdDot u v := by
+    intro m; induction m with
+    | zero => intro u v; rfl
+    | succ j ih =>
+        intro (u1, u2) (v1, v2)
+        simp only [cdDot, cdConj, ih]
+        rw [hdot_neg_L, cdDot_comm u2 (cdNeg v2), hdot_neg_L, cdDot_comm v2 u2]
+        grind
+  have hadj : ∀ {m : Nat},
+      (∀ x y z : CD R m, cdDot (cdMul x y) z = cdDot y (cdMul (cdConj x) z)) ∧
+      (∀ x y z : CD R m, cdDot (cdMul x y) z = cdDot x (cdMul z (cdConj y))) := by
+    intro m
+    induction m with
+    | zero =>
+        exact ⟨fun x y z => by simp only [cdDot, cdMul, cdConj]; grind,
+               fun x y z => by simp only [cdDot, cdMul, cdConj]; grind⟩
+    | succ k ih =>
+        have hL : ∀ x y z : CD R (k + 1), cdDot (cdMul x y) z = cdDot y (cdMul (cdConj x) z) := by
+          intro (a, b) (c, d) (r, s)
+          simp only [cdMul, cdConj, cdDot, hdot_sub_L, hdot_add_L, cdDot_comm c, cdDot_comm d,
+                     cdMul_neg_left, cdMul_neg_right, hdot_neg_L]
+          have h1 : cdDot (cdMul a c) r = cdDot (cdMul (cdConj a) r) c := by
+            rw [ih.1 a c r, cdDot_comm]
+          have h2 : cdDot (cdMul (cdConj d) b) r = cdDot (cdMul b (cdConj r)) d := by
+            rw [ih.2 (cdConj d) b r, ← hdot_conj (cdConj d) (cdMul r (cdConj b)),
+                cdConj_involutive, cdConj_mul, cdConj_involutive, cdDot_comm]
+          have h3 : cdDot (cdMul d a) s = cdDot (cdMul s (cdConj a)) d := by
+            rw [ih.2 d a s, cdDot_comm]
+          have h4 : cdDot (cdMul b (cdConj c)) s = cdDot (cdMul (cdConj s) b) c := by
+            rw [ih.1 b (cdConj c) s, ← hdot_conj (cdConj c) (cdMul (cdConj b) s),
+                cdConj_involutive, cdConj_mul, cdConj_involutive, cdDot_comm]
+          rw [h1, h2, h3, h4]
+          grind
+        have hR : ∀ x y z : CD R (k + 1), cdDot (cdMul x y) z = cdDot x (cdMul z (cdConj y)) := by
+          intro x y z
+          rw [← hdot_conj (cdMul x y) z, cdConj_mul, hL (cdConj y) (cdConj x) (cdConj z),
+              cdConj_involutive, ← hdot_conj (cdConj x) (cdMul y (cdConj z)),
+              cdConj_involutive, cdConj_mul, cdConj_involutive]
+        exact ⟨hL, hR⟩
+  have hsc : ∀ {m : Nat} (s : R) (u v : CD R m), cdDot (cdScale s u) v = s * cdDot u v := by
+    intro m s; induction m with
+    | zero => intro u v; simp only [cdDot, cdScale]; grind
+    | succ m ih => intro (u1, u2) (v1, v2); simp only [cdDot, cdScale, ih]; grind
+  have hsz : ∀ {m : Nat} (s : R), cdScale s (cdZero : CD R m) = cdZero := by
+    intro m s; induction m with
+    | zero => simp only [cdScale, cdZero]; grind
+    | succ m ih => simp only [cdScale, cdZero, ih]
+  intro n
+  refine ⟨hadj.1, hadj.2, ?_, ?_⟩
+  · intro x z hx1
+    constructor
+    · rw [hadj.2 x z z, cdDot_comm, (cd_mul_conj_self z).1, hsc, cdDot_comm cdOne x, hx1]; grind
+    · rw [hadj.1 z x z, cdDot_comm, (cd_mul_conj_self z).2, hsc, cdDot_comm cdOne x, hx1]; grind
+  · intro x z hxl
+    have hL_perp : cdMul (cdMul (cdPerp : CD R (n + 1)) z) (cdConj z) =
+                   cdScale (cdNormSq z) cdPerp := by
+      rcases z with ⟨p, q⟩
+      simp only [cdPerp, cdMul, cdConj, cdScale, cdNormSq,
+                 cdMul_zero_left, cdMul_zero_right, cdMul_one_left, cdMul_one_right,
+                 cdAdd_zero_left, cdMul_neg_left, cdMul_neg_right,
+                 cdConj_neg, cdConj_involutive, cdSub_eq_add_neg, cdNeg_neg, Prod.mk.injEq]
+      refine ⟨?_, ?_⟩
+      · rw [cdAdd_comm (cdNeg _), cdAdd_neg_cancel, hsz]
+      · rw [(cd_mul_conj_self q).1, (cd_mul_conj_self p).2, ← cdScale_add_left]
+        have hcm : cdNormSq q + cdNormSq p = cdNormSq p + cdNormSq q := by grind
+        rw [hcm]
+    have hR_perp : cdMul (cdConj z) (cdMul z (cdPerp : CD R (n + 1))) =
+                   cdScale (cdNormSq z) cdPerp := by
+      rcases z with ⟨p, q⟩
+      simp only [cdPerp, cdMul, cdConj, cdScale, cdNormSq, cdConj_zero, cdConj_one,
+                 cdMul_zero_right, cdMul_one_left,
+                 cdAdd_zero_left, cdAdd_zero_right, cdMul_neg_left, cdMul_neg_right,
+                 cdConj_neg, cdSub_eq_add_neg, cdNeg_neg, Prod.mk.injEq]
+      refine ⟨?_, ?_⟩
+      · rw [cdAdd_comm (cdNeg _), cdAdd_neg_cancel, hsz]
+      · rw [(cd_mul_conj_self p).1, (cd_mul_conj_self q).1, ← cdScale_add_left]
+    constructor
+    · rw [hadj.2 x z (cdMul cdPerp z), hL_perp, cdDot_comm, hsc, cdDot_comm cdPerp x, hxl]; grind
+    · rw [hadj.1 z x (cdMul z cdPerp), hR_perp, cdDot_comm, hsc, cdDot_comm cdPerp x, hxl]; grind
+
+/-- **Order at Level `n` Becomes Grouping/Context at Level `n + 1`:**
+    Under the doubling rule, `(ab)ℓ = (0, ab)` while `a(bℓ) = (0, ba)`, so
+    associativity with the new perpendicular unit `ℓ` holds if and only if
+    commutativity held one level below (`ab ≠ ba ↔ (ab)ℓ ≠ a(bℓ)`). -/
+theorem cd_order_iff_next_grouping {R : Type} [CommRing R] {n : Nat} (a b : CD R n) :
+    (cdMul (cdMul (cdEmbed a) (cdEmbed b)) (cdPerp : CD R (n + 1)) =
+     cdMul (cdEmbed a) (cdMul (cdEmbed b) (cdPerp : CD R (n + 1)))) ↔
+    cdMul a b = cdMul b a := by
+  simp only [cdEmbed, cdPerp, cdMul, cdConj_zero, cdMul_zero_left,
+             cdMul_zero_right, cdMul_one_left, cdAdd_zero_right,
+             cdSub_zero_right, Prod.mk.injEq, true_and]
+
 /-! ## 5. The Exact Breakdown Ladder (`R → C → H → O → S`) -/
 
 /-! ### Level 0: Reals (`CD R 0`) — commutative, associative, trivial conjugation -/
@@ -816,6 +1300,16 @@ theorem cd2_assoc {R : Type} [CommRing R] (x y z : CD R 2) :
   rcases y with ⟨⟨y0, y1⟩, ⟨y2, y3⟩⟩
   rcases z with ⟨⟨z0, z1⟩, ⟨z2, z3⟩⟩
   simp only [cdMul, cdConj, cdNeg, cdSub, cdAdd, Prod.mk.injEq]; grind
+
+/-- **Hopf Reference-Frame Invariance (Concrete Abstraction):**
+    For any two quaternionic configurations `p, q : CD R 2` and any unit change
+    of reference `r` (`‖r‖² = 1`), their relative configuration survives intact:
+    `(pr) · \overline{(qr)} = p · q̄`. -/
+theorem hopf_relative_invariant {R : Type} [CommRing R] (p q r : CD R 2)
+    (hr : cdNormSq r = 1) :
+    cdMul (cdMul p r) (cdConj (cdMul q r)) = cdMul p (cdConj q) := by
+  rw [cdConj_mul, cd2_assoc, ← cd2_assoc r, (cd_mul_conj_self r).1, hr,
+      cdScale_one, cdMul_one_left]
 
 /-- Euler's 4-square identity over any commutative ring `R`. -/
 theorem cd2_normSq_mul {R : Type} [CommRing R] (x y : CD R 2) :

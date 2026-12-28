@@ -14,7 +14,7 @@ Strip out the word "observer" from our universal tower recovery theorems (`HopfA
 
 $$\sum_{s=1}^{2^k} \|A_s \cdot X\|^2 = 2^k \|A\|^2 \|X\|^2, \qquad \sum_{s=1}^{2^k} \bar{A}_s(A_s \cdot X) = 2^k \|A\|^2 X.$$
 
-Even though single-interaction norm preservation dies at `8D`, **the `2^k` Hadamard sign-flipped perspectives `{A_s}` always form an exact Parseval tight frame in `ℝ^{2^{k+3}}`** — preserving `100%` of the Euclidean norm and `100%` of the state `X` across every higher dimension `2^{k+3}`:
+Even though single-interaction norm preservation dies at `8D`, **the `2^k` Hadamard sign-flipped perspectives `{A_s}` always form an exact tight frame in `ℝ^{2^{k+3}}`** with frame bound `2^k ‖A‖²` (and dividing each operator by `\sqrt{2^k}\|A\|` yields an exact **Parseval tight frame**) — preserving `100%` of the Euclidean norm and `100%` of the state `X` across every higher dimension `2^{k+3}`:
 
 - **Spatial folding — Holographic Erasure-Resilient Code:**
   At `16D`, take the canonical zero-divisor pair `A = (e₁, e₂)` and `A' = (e₁, -e₂)` (`16 = 8 ⊕ 4 ⊕ 4`). Over any odd prime `p`, the individual left-multiplication ranks are `a = b = 12`, joint rank is `r = 16`, and shared row-space dimension is `s = a + b - r = 8`.
@@ -24,35 +24,36 @@ Even though single-interaction norm preservation dies at `8D`, **the `2^k` Hadam
     - **Canonical sedenion pair `(A, A')`:** joint rank `16`, shared `8`, value `20 \log_2 p`, losing one perspective still leaves rank **`12` (`75%`)** — the `8D` overlap buys erasure resilience.
     - Modulo `2`, `A` and `A'` coincide and joint rank collapses to `8`.
 - **Temporal folding — Space-Through-Time Compression:**
-  In a single frozen instant, linear rank-nullity forbids compressing `16` independent reals into `< 16` without loss. Across **time**, however, **one single local apparatus cycling through the `2^k` Hadamard sign flips (`A → A'`, or `A_1 → ⋯ → A_{2^k}`)** folds an arbitrarily high-dimensional `2^{k+3}` Euclidean space through time with exact norm conservation and zero information loss.
+  In a single frozen instant, linear rank-nullity forbids compressing `16` independent reals into `< 16` without loss. Across **time**, however, **one single local apparatus cycling through the `2^k` Hadamard sign flips (`A → A'`, or `A_1 → ⋯ → A_{2^k}`)** folds an arbitrarily high-dimensional `2^{k+3}` Euclidean space through time with exact norm conservation and zero information loss (provided `X` stays stationary across the cycle or evolves by a known/compensated transformation).
 
-## 3. Uniqueness of the Doubling Rule & Why Clifford / Matrix Algebras Do Not Rival `CD`
+## 3. Uniqueness of the Doubling Rule (Including Past `8D`) & Why Clifford / Matrix Algebras Do Not Rival `CD`
 *(The three sharp `CD_n` complementarity laws — `observers_orthogonal_iff_balanced`, purely imaginary `S³` blindness, and non-orthogonal 32D recovery — are machine-checked and summarized in [../README.md](../README.md).)*
 
-Why is the Cayley–Dickson tower uniquely forced by our principles — and why are Clifford algebras `Cl(0, n)` and matrix algebras `M_k(ℝ)` **not** competing foundations?
+Why is the Cayley–Dickson tower uniquely forced by our principles — even **past `8D`** where global norm composition fails — and why are Clifford algebras `Cl(0, n)` and matrix algebras `M_k(ℝ)` **not** competing foundations?
 
-1. **Uniquely forced up to `8D` (`hurwitz_albert_doubling_unique` in `CayleyDickson.lean`):** In *any* unital norm-preserving composition algebra `A` containing a subalgebra `B` and a perpendicular unit `ℓ ⊥ B`, keeping perpendicularity and norm preservation uniquely forces `(a + bℓ)(c + dℓ) = (ac - d̄b) + (da + bc̄)ℓ` — literally `cdMul` (Hurwitz 1898 / Albert 1942).
-2. **Universal `S¹` loop closure past `8D` (`cd_mul_conj_self` in `CayleyDickson.lean`):** At **every** depth `n = 0, 1, 2, 3, 4, 5, ...` to infinity, `CD_n` satisfies `x · x̄ = x̄ · x = ‖x‖² · 1` — every nonzero element keeps an exact two-sided inverse `x⁻¹ = x̄ / ‖x‖²` and closes its own `S¹` loop with `1`. Both matrix algebras `M_k(ℝ)` (`k ≥ 2`, singular matrices already at `4D`) and higher Clifford algebras `Cl(0, n)` (`n ≥ 3`: in `Cl(0, 3) ≅ ℍ ⊕ ℍ`, `(1 + e₁e₂e₃)(1 - e₁e₂e₃) = 0` breaks into two disconnected halves already at `8D`) **fail** universal loop closure.
-3. **Even the ordering `ac - d̄b` is forced by `16D` recovery:** Replacing `ac - d̄b` with `ac - b d̄` still satisfies `x · x̄ = ‖x‖² · 1` and `conj(xy) = conj(y) conj(x)`, yet fails `‖xy‖ = ‖x‖‖y‖` at `8D` AND destroys `16D` complementary state recovery (`Ā(AX) + Ā'(A'X)` produces `v(p v̄) = -‖v‖² p` for every imaginary `p ⊥ v`, e.g. `A = (o1, o2)` with `X = (o1, 0)` or `(o3, 0)`, cancelling `p` to exact `0` on the `1/2` equator instead of recovering `2‖A‖² p`).
-4. **Clifford algebras project *out* of `CD` (`clifford_cl07_from_octonions` in `G2AndProjections.lean`):** Left multiplication by the `7` imaginary octonions `L_{o1}, ..., L_{o7}` on `CD_3 = 𝕆` satisfies every `Cl(0, 7)` relation (`L_i² = -I`, `L_i L_j + L_j L_i = 0`, `‖L_i x‖² = ‖x‖²`). By 8-fold Bott periodicity (`Cl(0, n + 8) ≅ Cl(0, n) ⊗ M₁₆(ℝ)`), every Clifford algebra `Cl(0, n)` is the associative operator envelope generated directly by `CD_0..CD_3`.
+1. **Uniquely forced at EVERY depth by two-reference distinction preservation (`two_reference_doubling_unique` & `cd_two_reference_consistent_all` in `CayleyDickson.lean`):** Fixing *only* the unit reference `1` and its newly adjoined perpendicular partner `ℓ` (`‖ℓ‖² = 1`, `ℓ ⊥ B`), and requiring that two states giving the same reading relative to `f ∈ {1, ℓ}` keep giving the same reading when both states and their reference undergo a common left or right interaction (`x ⊥ f ⇒ xz ⊥ fz ∧ zx ⊥ zf`), **uniquely forces** `(a + bℓ)(c + dℓ) = (ac - d̄b) + (da + bc̄)ℓ` — without assuming any involution, alternativity, or global norm composition (`‖xy‖² = ‖x‖²‖y‖²`). Crucially, unlike universal norm composition (which breaks at `16D`), **this two-reference requirement stays `100%` consistent at `16D, 32D, 64D, ...` to infinity** (`cd_two_reference_consistent_all`), connecting the minimal operational rule directly to the infinite tower.
+2. **Classical Hurwitz–Albert uniqueness up to `8D` (`hurwitz_albert_doubling_unique` in `CayleyDickson.lean`):** Within unital norm-preserving composition algebras (`n ≤ 3`), keeping perpendicularity and global norm preservation likewise uniquely forces `cdMul` (Hurwitz 1898 / Albert 1942).
+3. **Universal `S¹` loop closure past `8D` (`cd_mul_conj_self` in `CayleyDickson.lean`):** At **every** depth `n = 0, 1, 2, 3, 4, 5, ...` to infinity, `CD_n` satisfies `x · x̄ = x̄ · x = ‖x‖² · 1` — every nonzero element keeps an exact two-sided inverse `x⁻¹ = x̄ / ‖x‖²` and closes its own `S¹` loop with `1`. Both matrix algebras `M_k(ℝ)` (`k ≥ 2`, singular matrices already at `4D`) and higher Clifford algebras `Cl(0, n)` (`n ≥ 3`: in `Cl(0, 3) ≅ ℍ ⊕ ℍ`, `(1 + e₁e₂e₃)(1 - e₁e₂e₃) = 0` breaks into two disconnected halves already at `8D`) **fail** universal loop closure.
+4. **Even the ordering `ac - d̄b` is forced by `16D` recovery:** Replacing `ac - d̄b` with `ac - b d̄` still satisfies `x · x̄ = ‖x‖² · 1` and `conj(xy) = conj(y) conj(x)`, yet fails `‖xy‖ = ‖x‖‖y‖` at `8D` AND destroys `16D` complementary state recovery (`Ā(AX) + Ā'(A'X)` produces `v(p v̄) = -‖v‖² p` for every imaginary `p ⊥ v`, e.g. `A = (o1, o2)` with `X = (o1, 0)` or `(o3, 0)`, cancelling `p` to exact `0` on the `1/2` equator instead of recovering `2‖A‖² p`).
+5. **Clifford algebras project *out* of `CD` (`clifford_cl07_from_octonions` in `G2AndProjections.lean`):** Left multiplication by the `7` imaginary octonions `L_{o1}, ..., L_{o7}` on `CD_3 = 𝕆` satisfies every `Cl(0, 7)` relation (`L_i² = -I`, `L_i L_j + L_j L_i = 0`, `‖L_i x‖² = ‖x‖²`), realizing the `8D` irreducible spinor summand `End(ℝ⁸)` of `Cl(0, 7)`. By 8-fold Bott periodicity (`Cl(0, n + 8) ≅ Cl(0, n) ⊗ M₁₆(ℝ)`), every Clifford algebra `Cl(0, n)` is the associative operator envelope generated directly by `CD_0..CD_3`.
 
-## 4. The First-Block Universal Decoder & Three Failure Modes (New Theorem — Ready for Lean)
+## 4. The Any-Block Universal Decoder & Three Failure Modes (Epistemological Distinction)
 In `32D` (`A = (a, 2a)`), the full-norm conjugate-back decoder yields `40X`, which **vanishes identically modulo 5 (`40 ≡ 0 mod 5`)**. Yet direct Smith-factor rank computation modulo 5 shows:
 - Singletons: rank `12` each; Pairs: `18, 24, 22, 22, 24, 18`; Triples: `28` each; **All four: rank `32` (FULL RANK!)**.
 
-**Universal First-Block Decoder (valid at every depth `k` above octonions):** Writing `A` as `2^k` octonion blocks with first block `a₀` and embedding `ι_k(a₀) = (a₀, 0, ..., 0)`:
+**Any-Block Universal Decoder (valid at every depth `k` above octonions):** Writing `A` as `2^k` octonion blocks `(a_0, \dots, a_{2^k-1})` with `j`-th coordinate embedding `E_j(a_j)` and Walsh–Hadamard sign character `\chi_s(j) \in \{\pm 1\}` (the sign attached to block `j` in observer `s`), weighting the `2^k` raw readings `Y_s = \operatorname{mkObserver}(s, A) \cdot X` by `\chi_s(j)` cancels every other block and isolates block `j`:
 
-$$\sum_s (\operatorname{mkObserver}(s, A) \cdot X) = 2^k (\iota_k(a_0) \cdot X),$$
+$$\sum_s \chi_s(j)\, Y_s = 2^k \big(E_j(a_j) \cdot X\big),$$
 
-$$\overline{\iota_k(a_0)}(\iota_k(a_0) X) = N(a_0) X, \qquad (X \iota_k(a_0))\overline{\iota_k(a_0)} = N(a_0) X$$
+$$\overline{E_j(a_j)}\,\big(E_j(a_j) \cdot X\big) = N(a_j)\, X, \qquad \big(X \cdot E_j(a_j)\big)\,\overline{E_j(a_j)} = N(a_j)\, X$$
 
-(proved simultaneously by induction on `k` using only octonion alternativity at `k = 0`, without needing alternativity in `2^{k+3}D`!). Therefore, whenever `2^k N(a₀)` is invertible:
+(proved simultaneously by induction on `k` using only octonion alternativity at `k = 0`, without needing alternativity in `2^{k+3}D`; setting `j = 0` gives `\chi_s(0) = 1`, recovering the First-Block sum `\sum_s Y_s = 2^k (\iota_k(a_0) \cdot X)`). Therefore, whenever **any** single octonion block `j` has invertible `2^k N(a_j)`:
 
-$$X = (2^k N(a_0))^{-1}\, \overline{\iota_k(a_0)} \left(\sum_s Y_s\right).$$
+$$X = \big(2^k N(a_j)\big)^{-1}\, \overline{E_j(a_j)} \left(\sum_s \chi_s(j)\, Y_s\right).$$
 
-For the `32D` witness mod `5`, `2^2 N(e₁) = 4 ≡ -1 (mod 5)` is a unit, so `X = E (∑ Y_s)` recovers `X` cleanly even where `40X ≡ 0` vanishes! This cleanly separates **three distinct failures**:
+In the `32D` mod-`5` witness, **every** block `j \in \{0, 1, 2, 3\}` has invertible `2^2 N(a_j) \pmod 5` (`4 \equiv -1` on blocks `0, 1` and `16 \equiv 1` on blocks `2, 3`), so all four blocks independently decode `X` cleanly even where the naive conjugate-back decoder collapses to `40X \equiv 0 \pmod 5`! This cleanly separates **three distinct failure modes** (preserving information vs. decoding it):
 1. **Single-reference blindness** (`A · X = 0`),
-2. **Decoder failure** (`40X ≡ 0 mod 5` — post-processing destroyed distinctions still alive in the raw readings),
+2. **Decoder failure** (`40X ≡ 0 mod 5` — post-processing destroyed distinctions that remain `100%` intact in the four raw readings),
 3. **True observability loss** (`mod 2`, rank `16 < 32` — no decoder can rescue it).
 
 ## 5. Aligned Quaternion Edit Traces & Loop Commutator Bridge
@@ -95,5 +96,5 @@ Practically, this turns representation theory into a **problem-solving rule**: *
 | **Arbitrary finite symmetry or Euclidean data** | **`G ↪ O(|G|)` & `ℝ^m ↪ CD_m`** | Finite groups, crystallography, error-correcting codes, general finite-dimensional data |
 
 ## Future Work
-- Formalize the **First-Block Universal Decoder** and **mod-5 rank separation** directly in `HopfAndSedenions.lean` (or a standalone pure-algebra paper on universal Cayley–Dickson recovery).
+- Formalize the **Any-Block Universal Decoder** and **mod-5 rank separation** directly in `HopfAndSedenions.lean` (or a standalone pure-algebra paper on universal Cayley–Dickson recovery).
 - Prototype `S³ / S⁷ / S¹⁵` Cayley–Dickson Parseval tight-frame attention heads and benchmark sample efficiency & parameter scaling against standard `S¹` (`RoPE`) Transformers.

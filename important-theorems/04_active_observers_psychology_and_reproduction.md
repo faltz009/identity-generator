@@ -6,7 +6,7 @@ For a system receiving sequential inputs `g₁, g₂, ..., g_t` on a compact Lie
 - **Universal unlearned model:** the identity element `𝕀` itself (coherence).
 - **Geometric prediction error:** `σ_t = d(C_t, 𝕀)` (on `S³`, `σ_t = \arccos(w_{C_t})`).
 - **Two exact properties lacking in scalar KL divergence:**
-  1. **Exact perturbation propagation:** Perturbing any `g_k` by `ε` shifts `σ_t` by exactly `ε` regardless of sequence length or position.
+  1. **Exact group-state perturbation propagation:** By bi-invariance of `d`, perturbing any `g_k` by `ε` shifts the **full group state `C_t` by exactly `ε`** (`d(C'_t, C_t) = ε`) regardless of sequence length or position; its scalar distance from identity satisfies the triangle inequality **`|d(C'_t, 𝕀) - d(C_t, 𝕀)| ≤ ε`** (with equality along geodesics through `𝕀`, whereas e.g. `e^{-iα}` and `e^{iα}` sit `2α` apart while sharing identical scalar error `α` — illustrating why keeping the full group element `C_t` retains directional information lost by any scalar readout).
   2. **Uniform sensitivity:** `‖∂C_t / ∂g_k‖ = 1` for every `k = 1, ..., t` (no blind spots).
 - **Closure coupling vs. Kuramoto synchronization:** Kuramoto drives `n` oscillators onto a `1D` manifold of identical phases (*unison*); closure coupling (`∂σ/∂θ_k`) drives them onto the `(n - 1)`-dimensional manifold `\sum θ_k \equiv 0 \pmod{2\pi}` (*harmony*).
 - **Criticality as necessity:** Away from criticality, a frozen system trivially holds `σ ≈ 0` with zero environmental information while a chaotic system never closes; `σ_t` has maximal dynamic range right at criticality.

@@ -29,7 +29,7 @@ Every number records a comparison against a reference:
    - **Worst-direction noise margin:** smallest singular value `\sqrt{1 - |\cos δ|}`,
    - **Binary distinguishability:** `4` equiprobable quadrants (`2` full bits from `2` signs; `180°` yields only `1` bit).
    *(Guardrail: binary sign optimality alone allows distorted curves like `cos³ θ`; Euclidean circular geometry requires metric/amplitude calibration.)*
-3. **Space ↔ Time & Winding Number:** For a harmonic, `d/dθ cos θ = cos(θ + π/2)` (local derivative = distant `90°` measurement), and discrete `90°` stepping `x_{n+2} = 2 cos(π/2) x_{n+1} - x_n = -x_n` maps `(a, b) ↦ (b, -a)` — literally `J`. Bounded phase increments `< π` recover an integer winding number around closed paths (`π₁(S¹) = ℤ`), giving a topological route from continuous motion to discrete counts.
+3. **Space ↔ Time & Winding Number:** For a harmonic, `d/dθ cos θ = cos(θ + π/2)` (local derivative = distant `90°` measurement), and discrete `90°` stepping `x_{n+2} = 2 cos(π/2) x_{n+1} - x_n = -x_n` maps `(x_n, x_{n+1}) ↦ (x_{n+1}, -x_n)` — which is `-J` (equivalently, recording `(x_n, -x_{n+1})` or stepping backward maps `(a, b) ↦ (-b, a)`, literally `+J`). Bounded phase increments `< π` recover an integer winding number around closed paths (`π₁(S¹) = ℤ`), giving a topological route from continuous motion to discrete counts.
 
 ## 5. Curvature & Parallel Transport (`P J_p = J_q P`)
 On a curved oriented surface (e.g. a sphere), parallel transport `P` around a closed loop rotates any tangent vector (holonomy — the mismatch measures curvature), so no global continuous "forward" arrow exists. **Yet `P` commutes everywhere with the positive `90°` turn `J`:**
@@ -50,5 +50,5 @@ Proved universally for every level `n : Nat` in `CayleyDickson.lean` (`cd_triad_
 - **Up the tower:** `3 + 1 + 3 = 7` at `S⁷` (two triads bridged by `ℓ`, forming the 7 associative triads of the Fano plane — mirrored by `G2Stab_uvp_is_identity`, where fixing `(u, v)` + one perpendicular `p` fixes all of `𝕆`), and `7 + 1 + 7 = 15` at `S¹⁵`.
 
 ## Future Lean Targets
-- Discrete harmonic quarter-turn recurrence `(a, b) ↦ (b, -a)` bridged directly to `J` in `QuarterTurn.lean`.
+- Discrete harmonic quarter-turn recurrence `(x_n, x_{n+1}) ↦ (x_{n+1}, -x_n)` (`-J`) and `(x_n, -x_{n+1}) ↦ (-x_{n+1}, -x_n)` (`+J`) bridged directly to `J` in `QuarterTurn.lean`.
 - Discrete winding-number theorem for step-bounded `S¹` paths (`< π` per step).

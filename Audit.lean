@@ -62,7 +62,11 @@ open IdentityGenerator.G2AndProjections
 #print axioms cd_triad_doubling
 #print axioms cdImagDim_triad_recurrence
 #print axioms hurwitz_albert_doubling_unique
+#print axioms two_reference_doubling_unique
+#print axioms cd_two_reference_consistent_all
+#print axioms cd_order_iff_next_grouping
 #print axioms cd2_not_comm
+#print axioms hopf_relative_invariant
 #print axioms cd2_normSq_mul
 #print axioms cd3_not_assoc
 #print axioms cd3_normSq_mul
