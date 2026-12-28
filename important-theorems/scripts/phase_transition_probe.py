@@ -115,36 +115,55 @@ for b in [-4.0, -1.0, 0.0, 1.0, 1.5, 1.8, 1.9, 1.95, 1.99]:
 # 1B. Exact log-determinant action: S_det(A) = (1/4) log det(L_A^T L_A) = log(1 - delta^2)
 # Exact integral under delta ~ Beta(6, 2):
 #   Z_det(beta) = 42 * int_0^1 r^5 (1 - r) (1 - r^2)^(-beta) dr
-# Substitute r = 1 - t^2 (dr = -2 t dt, 1 - r^2 = t^2 (2 - t^2)):
-#   Z_det(beta) = 84 * int_0^1 (1 - t^2)^5 * t^(3 - 2 beta) * (2 - t^2)^(-beta) dt
-# Smooth at t = 0 for all beta < 2; exact pole at beta_c = 2 with Z_det(beta) ~ (21/2)/(2 - beta).
-_gl_x, _gl_w = np.polynomial.legendre.leggauss(96)
+#               = 21 * int_0^1 u^(1 - beta) F(u) du,   u = 1 - r^2, F(u) = (1 - u)^2 / (1 + sqrt(1 - u)).
+# Subtract F(0) = 1/2 analytically (integrating u^(1 - beta) (-log u)^k exactly as c_k / (2 - beta)^(k+1))
+# and integrate the smooth remainder F(u) - 1/2 = u * f(u) with u = t^6 on 120 Gauss-Legendre nodes!
+_gl_x, _gl_w = np.polynomial.legendre.leggauss(160)
 _gl_t = 0.5 * (_gl_x + 1.0)
 _gl_dt = 0.5 * _gl_w
 
 
 def Z_s15_det_moments(beta):
-    # Substitute u = t^(4 - 2*beta) so the endpoint singularity is completely eliminated for all beta < 2!
-    alpha = 4.0 - 2.0 * beta
-    # int_0^1 f(t) t^(alpha - 1) dt = (1/alpha) int_0^1 f(u^(1/alpha)) du
-    t = _gl_t ** (1.0 / alpha)
-    r = 1.0 - t * t
-    one_plus_r = 2.0 - t * t
-    base = (84.0 / alpha) * (r ** 5) * (one_plus_r ** (-beta))
-    # log(1 - r^2) = 2 log(t) + log(2 - t^2)
-    log_1_m_r2 = 2.0 * np.log(t) + np.log(one_plus_r)
-    Z = float(np.sum(_gl_dt * base))
-    # dZ/dbeta = -int S_det e^{-beta S_det}, where S_det = log(1 - r^2) <= 0
-    m1_S = float(np.sum(_gl_dt * base * log_1_m_r2)) / Z
-    m2_S = float(np.sum(_gl_dt * base * (log_1_m_r2 ** 2))) / Z
-    mean_1_m_d2 = float(np.sum(_gl_dt * base * (t * t * one_plus_r))) / Z
-    g_bb = m2_S - m1_S ** 2
+    a = 2.0 - beta
+    u = _gl_t ** 6
+    s = np.sqrt(1.0 - u)
+    f = (0.5 / (1.0 + s) - 2.0 + u) / (1.0 + s)
+    log_u = -np.log(u)
+    moms = []
+    for k, c in enumerate([1.0, 1.0, 2.0]):
+        exact_sing = 0.5 * c / (a ** (k + 1))
+        rem = 6.0 * float(np.sum(_gl_dt * (_gl_t ** (5.0 + 6.0 * a)) * f * (log_u ** k)))
+        moms.append(21.0 * (exact_sing + rem))
+    Z, Z1, Z2 = moms
+    g_bb = Z2 / Z - (Z1 / Z) ** 2
+    # E[1 - delta^2] = Z_det(beta - 1) / Z_det(beta)
+    a_prev = a + 1.0
+    Z_prev = 21.0 * (0.5 / a_prev + 6.0 * float(np.sum(_gl_dt * (_gl_t ** (5.0 + 6.0 * a_prev)) * f)))
+    mean_1_m_d2 = Z_prev / Z
     return Z, mean_1_m_d2, g_bb
+
+
+def _Z_s15_det_direct_check(beta):
+    # Independent direct quadrature in y = -log(1 - r^2) on [0, 10000]
+    a = 2.0 - beta
+    bounds = [0.0, 0.1, 1.0, 5.0, 20.0, 50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0, 5000.0, 10000.0]
+    moms = np.zeros(3)
+    for lo, hi in zip(bounds, bounds[1:]):
+        y = lo + (hi - lo) * _gl_t
+        r2 = -np.expm1(-y)
+        w = 21.0 * _gl_dt * (hi - lo) * np.exp(-a * y) * (r2 ** 2) / (1.0 + np.sqrt(r2))
+        for k in range(3):
+            moms[k] += float(np.sum(w * (y ** k)))
+    return moms[0], moms[2] / moms[0] - (moms[1] / moms[0]) ** 2
 
 
 z_det_1_exact = 42.0 * (47.0 / 60.0 - math.log(2.0))
 z_det_1_num, _, _ = Z_s15_det_moments(1.0)
 assert abs(z_det_1_num - z_det_1_exact) < 1e-12, f"Z_det(1) mismatch: {z_det_1_num} vs {z_det_1_exact}"
+for b_chk in (0.0, 1.0, 1.99):
+    zr, _, gr = Z_s15_det_moments(b_chk)
+    zd, gd = _Z_s15_det_direct_check(b_chk)
+    assert abs(zr - zd) / zr < 1e-10 and abs(gr - gd) / gr < 1e-10, f"Quadrature mismatch at {b_chk}"
 
 print("\n[1B] Log-determinant action S_det = (1/4) log det(L_A^T L_A) = log(1 - delta^2):")
 print(f"     Exact Z_det(1) = 42(47/60 - ln 2) = {z_det_1_exact:.11f} (quadrature err {abs(z_det_1_num - z_det_1_exact):.2e})")

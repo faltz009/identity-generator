@@ -56,8 +56,8 @@
   </g>
 
   <!-- Title Bar -->
-  <text x="58" y="52" fill="#F8FAFC" font-size="27" font-weight="700" letter-spacing="1.4">THE IDENTITY GENERATOR</text>
-  <text x="58" y="80" fill="#94A3B8" font-size="14.8">Difference → Order → Context → Complementarity (S¹ ⊂ S³ ⊂ S⁷ ⊂ S¹⁵) — from one minimal measurement</text>
+  <text x="58" y="52" fill="#F8FAFC" font-size="25" font-weight="700" letter-spacing="1.1">A GEOMETRICAL THEORY OF INFORMATION &amp; REPRESENTATION</text>
+  <text x="58" y="80" fill="#94A3B8" font-size="14.8">The Identity Generator: Difference → Order → Context → Complementarity (S¹ ⊂ S³ ⊂ S⁷ ⊂ S¹⁵)</text>
   <line x1="58" y1="96" x2="1702" y2="96" stroke="#1E293B" stroke-width="1.5"/>
 
   <!-- ================================================================== -->
@@ -187,7 +187,7 @@
   <!-- Card 3: S7 (8D = 4 + 4 — Context & Abstraction) -->
   <rect x="945" y="322" width="757" height="156" rx="10" fill="#0F172A" stroke="#A78BFA" stroke-width="1.9"/>
   <rect x="945" y="322" width="8" height="156" rx="3" fill="#A78BFA"/>
-  <text x="974" y="357" fill="#DDD6FE" font-size="18" font-weight="700">3. S⁷ (8D = 4 + 4) — Concepts, Context &amp; Abstraction</text>
+  <text x="974" y="357" fill="#DDD6FE" font-size="18" font-weight="700">3. S⁷ (8D = 4 + 4) — Concepts &amp; Context</text>
   <text x="974" y="394" fill="#E2E8F0" font-size="14.4">Identity + opposition + context: two 3 + 1 frames whose relation survives rotation.</text>
   <text x="974" y="427" fill="#DDD6FE" font-size="14" font-weight="600">Order at S³ becomes grouping at S⁷ ((ab)ℓ = a(bℓ) ⟺ ab = ba) — zero blind spots.</text>
   <text x="974" y="455" fill="#CBD5E1" font-size="13.2">Widest lossless lens into an unbounded 2ⁿ space; 16D's zeros are its symmetries (G₂).</text>
@@ -196,7 +196,7 @@
   <rect x="945" y="502" width="757" height="156" rx="10" fill="#0F172A" stroke="#FBBF24" stroke-width="1.9"/>
   <rect x="945" y="502" width="8" height="156" rx="3" fill="#FBBF24"/>
   <text x="974" y="537" fill="#FEF08A" font-size="18" font-weight="700">2. S³ (4D = 2 + 2) — Sequential Spacetime (3 + 1)</text>
-  <text x="974" y="574" fill="#E2E8F0" font-size="14.4">One realized face per reading (wave or particle): order matters, history stays unambiguous.</text>
+  <text x="974" y="574" fill="#E2E8F0" font-size="14.4">Order matters (ab ≠ ba), while parenthesization leaves the result unchanged.</text>
   <text x="974" y="607" fill="#FEF08A" font-size="14" font-weight="600">The ONLY shell in the infinite 2ⁿ tower with both (ab ≠ ba, (ab)c = a(bc)) — why 3 + 1.</text>
   <text x="974" y="635" fill="#CBD5E1" font-size="13.2">Inside any single 16D frame, one bright 3 + 1 world instantiates while its twin hides.</text>
 

@@ -68,7 +68,7 @@ Under the exact `S¹⁵` Haar law `\delta \sim \operatorname{Beta}(6, 2)`, **bot
    Exact integral under `\delta \sim \operatorname{Beta}(6, 2)`:
    $$Z_{\det}(\beta) = 42 \int_0^1 r^5(1 - r)(1 - r^2)^{-\beta}\, dr, \qquad Z_{\det}(1) = 42\!\left(\frac{47}{60} - \ln 2\right) = 3.78781841648.$$
    - `\beta = 0` (uniform Haar): `\langle \delta^2 \rangle = 7/12 = 0.583333`.
-   - Exact same condensation at `\beta_c = 2`: `Z_{\det}(\beta) \sim \frac{21/2}{2 - \beta}` and `g_{\beta\beta} \sim (2 - \beta)^{-2}` (verified at `\beta = 1.99`: `g_{\beta\beta} = 9,987.2791`, `(2 - \beta)^2 g_{\beta\beta} = 0.998728 \to 1`).
+   - Exact same condensation at `\beta_c = 2`: `Z_{\det}(\beta) \sim \frac{21/2}{2 - \beta}` and `g_{\beta\beta} \sim (2 - \beta)^{-2}` (verified by two independent quadratures to `< 10^{-10}`: `g_{\beta\beta}(0) = 0.410340`, `g_{\beta\beta}(1) = 1.337798`, `g_{\beta\beta}(1.99) = 10,001.1790`, `(2 - \beta)^2 g_{\beta\beta} = 1.000118 \to 1`).
 3. **Bounded quadratic Landau action `S_{\text{quad}}(A) = 1 - \delta^2` (single site, under `\delta \sim \operatorname{Beta}(6, 2)`):**
    No real-axis singularity; its complex-`\beta` Fisher zeros sit off the real axis with asymptotic `~2\pi` harmonic spacing in `\operatorname{Im}(\beta)`:
    - `z_1 = -1.35700 + 10.00753i`, `z_2 = -1.74797 + 16.59500i`, `z_3 = -2.01895 + 23.02065i`, `z_4 = -2.22834 + 29.38930i`, `z_5 = -2.39950 + 35.73042i` (`|Z| \sim 10^{-16}`).
