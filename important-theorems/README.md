@@ -1,6 +1,6 @@
 # Important Theorems & Research Directions
 
-This folder collects the technical results, numerical verifications, and open research extensions that sit **around** the minimal 282-theorem Lean 4 core in [../IdentityGenerator/](../IdentityGenerator/). Keeping them here preserves the core repository and README as a tight, minimal argument while ensuring no proven insight, calculation, or future direction is lost.
+This folder collects the technical results, numerical verifications, and open research extensions that sit **around** the minimal 300-theorem Lean 4 core in [../IdentityGenerator/](../IdentityGenerator/) and the dedicated [../hyperdimensional-folding/](../hyperdimensional-folding/README.md) Noise Theorem & Hyperdimensional Folding spotlight. Keeping them here preserves the core repository and README as a tight, minimal argument while ensuring no proven insight, calculation, or future direction is lost.
 
 ## Contents
 
@@ -18,8 +18,7 @@ This folder collects the technical results, numerical verifications, and open re
 
 | Result | Status | Best Publication / Next Target |
 |---|---|---|
-| Two-reference doubling uniqueness (`16D+`), universal `2^k` recovery, `1/2`-balance orthogonality & 32D non-orthogonal witness | Machine-checked in Lean 4 (`CayleyDickson.lean`, `HopfAndSedenions.lean`) | Standalone algebra paper (with Any-Block Decoder) |
-| Any-Block Universal Decoder (`∑ χ_s(j) Y_s = 2^k E_j(a_j) X`) & `mod 5` rank separation | Paper proof + exact Smith-factor check | Add to `HopfAndSedenions.lean` (optional) + algebra paper |
+| Two-reference doubling uniqueness (`16D+`), unified tower-wide Noise & Folding Theorem (`S¹ → S³ → S⁷ → 2^{k+3}`), sharp worst-case view bounds (`worst_case_every_sign_necessary`, `every_sign_pair_necessary_16d`), Any-Block Decoder & `32D mod 5` separation | Machine-checked in Lean 4 (`CayleyDickson.lean`, `HopfAndSedenions.lean`) + [../hyperdimensional-folding/](../hyperdimensional-folding/README.md) | Standalone algebra / information-folding paper |
 | `16 = 8 ⊕ 4 ⊕ 4` holographic resilience (`W = (r + s/2) log₂ p = 20 log₂ p`) | Exact rank & tensor-value calculation | Algebra / information-geometry paper |
 | `S¹⁵` condensation (`δ ~ Beta(6, 2)`, `β_c = 2`, `g_{ββ} ~ (2 - β)^{-2}`), directed `A ↔ A'` critical-line switch & `E ⊥ M` `√(det g)` peak (`0.9907 T_c`) | Exact closed form + `65,536`-state & `16×16` verification (`phase_transition_probe.py`) | Extend to 2D XY (BKT) & Potts (1st vs 2nd order) |
 | Explicit RH mean-square bound (`I(X)/X² < 0.4405668`, `-48.79%`) | Verified preprint (`improved-mean-square-bound`) | Unconditional explicit bound post-Alpöge (Nov 2026) |

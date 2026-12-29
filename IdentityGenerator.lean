@@ -42,16 +42,23 @@ held fixed whenever any thing is named or measured.
    Hopf reference invariance (`hopf_relative_invariant`: `(pr)·conj(qr) = p·conj(q)`),
    sharp Hurwitz dichotomies (`↔ n ≤ 3`), Moufang identities at `8D`, and qualitative
    closure at `16D`.
-4. `IdentityGenerator.HopfAndSedenions` (**69 theorems, imports `CayleyDickson`**):
+4. `IdentityGenerator.HopfAndSedenions` (**87 theorems, imports `CayleyDickson`**):
    Minimum to recover identity when ONE reference hits a blind spot (`16D`, `S¹⁵`)
    and across arbitrary composite nets (`2^{k+3}`): unified Hopf maps, universal
    `2^k`-reference conservation & exact decoding (`decode_readings_exact`,
-   `readings_determine_int_state`), exact `2`-observer reversal (`two_observer_recovery_iff_hurwitz`),
+   `readings_determine_int_state`), worst-case necessity of every scheduled view
+   (`worst_case_every_sign_necessary`), exact `2`-observer reversal (`two_observer_recovery_iff_hurwitz`),
    32D non-orthogonal recovery witness, the exact `1/2`-balance iff orthogonality theorem
    (`observers_orthogonal_iff_balanced`), `16 = 8 + 4 + 4` anti-associative kernel (for purely
    imaginary perpendicular `1/2`-balanced zero divisors), observer–object complementarity
-   duality (`A'·X' = (A·X)'`), quadratic `2 ↔ 1/2` orthogonality, and Cayley circle
-   equivalence (`|1 - 1/ρ|² = 1 ↔ 2 Re(ρ) = 1`).
+   duality (`A'·X' = (A·X)'`), quadratic `2 ↔ 1/2` orthogonality, Cayley circle equivalence
+   (`|1 - 1/ρ|² = 1 ↔ 2 Re(ρ) = 1`), and the unified tower-wide **Noise & Hyperdimensional
+   Folding Theorem** (`noise_exact_propagation_s1`, `noise_exact_propagation_s3`,
+   `noise_single_step_recovery_s3`, `noise_swap_preserves_re_s3`, `noise_unit_edit_trace_s3`,
+   `noise_exact_propagation_s7`, `noise_single_step_recovery_s7`,
+   `hyperdim_noise_propagation_all`, `noise_chain_propagation_all`,
+   `every_sign_pair_necessary_16d`, `any_block_folding_decoder`,
+   `decode_any_block_exact`, `pathion_mod5_decoder_separation`).
 5. `IdentityGenerator.G2AndProjections` (**50 theorems, imports `HopfAndSedenions`**):
    Upper closure (`G₂ = Aut(𝕆) ↔` `16D` zero-divisor pairs over `ℤ`, stabilizer chain
    `G₂ ⊃ SU(3) ⊃ SU(2) ≅ S³ ⊃ {1}`) and concrete projections from the same tower:

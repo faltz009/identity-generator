@@ -37,21 +37,23 @@ Why is the Cayley–Dickson tower uniquely forced by our principles — even **p
 4. **Even the ordering `ac - d̄b` is forced by `16D` recovery:** Replacing `ac - d̄b` with `ac - b d̄` still satisfies `x · x̄ = ‖x‖² · 1` and `conj(xy) = conj(y) conj(x)`, yet fails `‖xy‖ = ‖x‖‖y‖` at `8D` AND destroys `16D` complementary state recovery (`Ā(AX) + Ā'(A'X)` produces `v(p v̄) = -‖v‖² p` for every imaginary `p ⊥ v`, e.g. `A = (o1, o2)` with `X = (o1, 0)` or `(o3, 0)`, cancelling `p` to exact `0` on the `1/2` equator instead of recovering `2‖A‖² p`).
 5. **Clifford algebras project *out* of `CD` (`clifford_cl07_from_octonions` in `G2AndProjections.lean`):** Left multiplication by the `7` imaginary octonions `L_{o1}, ..., L_{o7}` on `CD_3 = 𝕆` satisfies every `Cl(0, 7)` relation (`L_i² = -I`, `L_i L_j + L_j L_i = 0`, `‖L_i x‖² = ‖x‖²`), realizing the `8D` irreducible spinor summand `End(ℝ⁸)` of `Cl(0, 7)`. By 8-fold Bott periodicity (`Cl(0, n + 8) ≅ Cl(0, n) ⊗ M₁₆(ℝ)`), every Clifford algebra `Cl(0, n)` is the associative operator envelope generated directly by `CD_0..CD_3`.
 
-## 4. The Any-Block Universal Decoder & Three Failure Modes (Epistemological Distinction)
+## 4. The Any-Block Universal Folding Decoder & Three Failure Modes (Machine-Checked in Lean 4)
+*(Dedicated spotlight & standalone `16D / 32D / 64D` verification suite: [../hyperdimensional-folding/](../hyperdimensional-folding/README.md).)*
+
 In `32D` (`A = (a, 2a)`), the full-norm conjugate-back decoder yields `40X`, which **vanishes identically modulo 5 (`40 ≡ 0 mod 5`)**. Yet direct Smith-factor rank computation modulo 5 shows:
 - Singletons: rank `12` each; Pairs: `18, 24, 22, 22, 24, 18`; Triples: `28` each; **All four: rank `32` (FULL RANK!)**.
 
-**Any-Block Universal Decoder (valid at every depth `k` above octonions):** Writing `A` as `2^k` octonion blocks `(a_0, \dots, a_{2^k-1})` with `j`-th coordinate embedding `E_j(a_j)` and Walsh–Hadamard sign character `\chi_s(j) \in \{\pm 1\}` (the sign attached to block `j` in observer `s`), weighting the `2^k` raw readings `Y_s = \operatorname{mkObserver}(s, A) \cdot X` by `\chi_s(j)` cancels every other block and isolates block `j`:
+**Any-Block Universal Folding Decoder (`any_block_folding_decoder`, `decode_any_block_exact` in `HopfAndSedenions.lean` — machine-checked for ALL `k : Nat`):** Writing `A` as `2^k` octonion blocks `(a_0, \dots, a_{2^k-1})` with `j`-th coordinate embedding `E_j(a_j)` and Walsh–Hadamard sign character `\chi_s(j) \in \{\pm 1\}` (the sign attached to block `j` in observer `s`), weighting the `2^k` raw readings `Y_s = \operatorname{mkObserver}(s, A) \cdot X` by `\chi_s(j)` cancels every other block (`any_block_hadamard_collapse`) and isolates block `j`:
 
 $$\sum_s \chi_s(j)\, Y_s = 2^k \big(E_j(a_j) \cdot X\big),$$
 
 $$\overline{E_j(a_j)}\,\big(E_j(a_j) \cdot X\big) = N(a_j)\, X, \qquad \big(X \cdot E_j(a_j)\big)\,\overline{E_j(a_j)} = N(a_j)\, X$$
 
-(proved simultaneously by induction on `k` using only octonion alternativity at `k = 0`, without needing alternativity in `2^{k+3}D`; setting `j = 0` gives `\chi_s(0) = 1`, recovering the First-Block sum `\sum_s Y_s = 2^k (\iota_k(a_0) \cdot X)`). Therefore, whenever **any** single octonion block `j` has invertible `2^k N(a_j)`:
+(machine-checked in `embedBlock_alternativity_cancel` by induction on `k` using only octonion alternativity at `k = 0`, without needing alternativity in `2^{k+3}D`; setting `j = 0` gives `\chi_s(0) = 1`, recovering the First-Block sum `\sum_s Y_s = 2^k (\iota_k(a_0) \cdot X)`). Therefore, whenever **any** single octonion block `j` has invertible `2^k N(a_j)`:
 
 $$X = \big(2^k N(a_j)\big)^{-1}\, \overline{E_j(a_j)} \left(\sum_s \chi_s(j)\, Y_s\right).$$
 
-In the `32D` mod-`5` witness, **every** block `j \in \{0, 1, 2, 3\}` has invertible `2^2 N(a_j) \pmod 5` (`4 \equiv -1` on blocks `0, 1` and `16 \equiv 1` on blocks `2, 3`), so all four blocks independently decode `X` cleanly even where the naive conjugate-back decoder collapses to `40X \equiv 0 \pmod 5`! This cleanly separates **three distinct failure modes** (preserving information vs. decoding it):
+In the `32D` mod-`5` witness (`pathion_mod5_decoder_separation`), **every** block `j \in \{0, 1, 2, 3\}` has invertible `2^2 N(a_j) \pmod 5` (`4 \equiv -1` on blocks `0, 1` and `16 \equiv 1` on blocks `2, 3`), so all four blocks independently decode `X` cleanly even where the naive conjugate-back decoder collapses to `40X \equiv 0 \pmod 5`! This cleanly separates **three distinct failure modes** (preserving information vs. decoding it):
 1. **Single-reference blindness** (`A · X = 0`),
 2. **Decoder failure** (`40X ≡ 0 mod 5` — post-processing destroyed distinctions that remain `100%` intact in the four raw readings),
 3. **True observability loss** (`mod 2`, rank `16 < 32` — no decoder can rescue it).
@@ -96,5 +98,5 @@ Practically, this turns representation theory into a **problem-solving rule**: *
 | **Arbitrary finite symmetry or Euclidean data** | **`G ↪ O(|G|)` & `ℝ^m ↪ CD_m`** | Finite groups, crystallography, error-correcting codes, general finite-dimensional data |
 
 ## Future Work
-- Formalize the **Any-Block Universal Decoder** and **mod-5 rank separation** directly in `HopfAndSedenions.lean` (or a standalone pure-algebra paper on universal Cayley–Dickson recovery).
+- Package the universal `2^k` tight-frame folding + Any-Block Octonionic Decoder (`HopfAndSedenions.lean`) + `hyperdimensional-folding/` into a standalone pure-algebra / information-folding paper.
 - Prototype `S³ / S⁷ / S¹⁵` Cayley–Dickson Parseval tight-frame attention heads and benchmark sample efficiency & parameter scaling against standard `S¹` (`RoPE`) Transformers.

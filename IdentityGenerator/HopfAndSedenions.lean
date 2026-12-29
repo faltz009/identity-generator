@@ -3,8 +3,8 @@ import IdentityGenerator.CayleyDickson
 /-!
 # Layer 4 — Recovering Identity Past `8D`: Complementarity, `1/2` Balance & `2^k` Recovery
 
-Past the `8D` Hurwitz ceiling, no single fixed reference (`A`, i.e., one compatible
-measurement setup) can recover every state without blind spots (`A · X = 0`).
+Past the `8D` Hurwitz ceiling, some nonzero references have blind spots
+(`A · X = 0` for a nonzero `X`).
 Asking *"what is the minimum needed to recover identity when one reference is no
 longer enough — and across composite nets of arbitrary depth `2^{k+3}`?"* yields
 three distinct, machine-checked laws:
@@ -14,6 +14,8 @@ three distinct, machine-checked laws:
    references conserves total squared norm (`2^k ‖A‖² ‖X‖²`) and reconstructs every
    state identically (`decode_readings_exact`, `readings_determine_int_state`), even
    when the references are NOT perpendicular (`pathion_nonorthogonal_recovery_witness`).
+   For each depth there is a reference that needs every scheduled reading
+   (`worst_case_every_sign_necessary`).
 2. **Recursive `1/2` Balance ⟺ Pairwise `90°` Reference Orthogonality:**
    Assuming `x + x = 0 → x = 0` in `R`, `observers_orthogonal_iff_balanced` proves
    at every depth `k` that the `2^k` references are mutually `90°` perpendicular
@@ -669,9 +671,9 @@ theorem sedenion_blind_implies_max_partner {R : Type} [CommRing R] (A X : CD R 4
   rw [hBlind, cdMul_zero_right, cdAdd_zero_left] at hR
   exact ⟨by grind, hR⟩
 
-/-- **32D Pathion Separation:** At level 5 (32D), 2 observers `(P, P')` FAIL
-    norm conservation, proving that the `2^{n-3}` observer scaling is strictly
-    necessary (4 Walsh–Hadamard observers succeed by `tower_norm_conservation_all 2`). -/
+/-- **32D Pathion Separation:** At level 5 (32D), the pair `(P, P')` can fail
+    norm conservation. The full four-view bound follows from
+    `tower_norm_conservation_all` and `worst_case_every_sign_necessary` below. -/
 theorem pathion_2observer_fails :
     ∃ P Z : CD Int 5,
       cdNormSq (cdMul P Z) + cdNormSq (cdMul (cdPartner P) Z) ≠
@@ -1136,6 +1138,122 @@ def cdIntDecEq : (n : Nat) → DecidableEq (CD Int n)
       letI := cdIntDecEq n
       inferInstanceAs (DecidableEq (CD Int n × CD Int n))
 
+private theorem mkObserver_neg : {k : Nat} → (s : ObsSign k) → (a : CD Int (k + 3)) →
+    mkObserver s (cdNeg a) = cdNeg (mkObserver s a)
+  | 0, .base, _ => rfl
+  | k + 1, .flip d s, (a, b) => by
+    cases d
+    · exact Prod.ext (mkObserver_neg s a) (mkObserver_neg s b)
+    · exact Prod.ext (mkObserver_neg s a) (congrArg cdNeg (mkObserver_neg s b))
+
+private def signedPair {n : Nat} (bit : Bool) (a b : CD Int n) : CD Int (n + 1) :=
+  (a, if bit then cdNeg b else b)
+
+-- These eight products encode the two outputs z and t that propagate
+-- through the doubling. No associativity assumptions are needed.
+private def WitnessProducts {n : Nat} (a b x y z t : CD Int n) : Prop :=
+  cdConj a = cdNeg a ∧ cdConj b = cdNeg b ∧
+  cdConj x = cdNeg x ∧ cdConj y = cdNeg y ∧
+  cdMul a x = z ∧ cdMul b y = cdNeg z ∧
+  cdMul a y = t ∧ cdMul b x = t ∧
+  cdMul x a = cdNeg z ∧ cdMul y b = z ∧
+  cdMul y a = cdNeg t ∧ cdMul x b = cdNeg t
+
+private theorem neg_add_self {n : Nat} (x : CD Int n) : cdAdd (cdNeg x) x = cdZero := by
+  rw [cdAdd_comm, cdAdd_neg_cancel]
+
+-- A mismatched sign bit cancels both outputs. Once zero, the outputs
+-- remain zero through every further doubling, even on matching bits.
+set_option maxHeartbeats 800000 in
+private theorem witness_products_step {n : Nat} (a b x y z t : CD Int n) (h : WitnessProducts a b x y z t)
+    (i j : Bool) :
+    ∃ z' t' : CD Int (n + 1),
+      WitnessProducts (signedPair i a b) (signedPair (!i) b a) (signedPair j x y) (signedPair (!j) y x) z' t' ∧
+      (i ≠ j ∨ (z = cdZero ∧ t = cdZero) → z' = cdZero ∧ t' = cdZero) := by
+  obtain ⟨ha, hb, hx, hy, h1, h2, h3, h4, h5, h6, h7, h8⟩ := h
+  refine ⟨cdMul (signedPair i a b) (signedPair j x y), cdMul (signedPair i a b) (signedPair (!j) y x), ?_⟩
+  cases i <;> cases j <;>
+    simp only [signedPair, WitnessProducts, Bool.not_false, Bool.not_true, Bool.false_eq_true,
+      ite_false, ite_true, cdConj, cdNeg, cdMul, ha, hb, hx, hy, cdConj_neg, cdNeg_neg,
+      cdMul_neg_left, cdMul_neg_right, h1, h2, h3, h4, h5, h6, h7, h8, cdSub_eq_add_neg,
+      cdNeg_add, cdAdd_neg_cancel, neg_add_self, cdZero, cdNeg_zero, Prod.mk.injEq] <;>
+    simp_all [cdAdd_zero_left, cdNeg_zero]
+
+private theorem mkObserver_signed_pair {k : Nat} (i : Bool) (s : ObsSign k) (a b : CD Int (k + 3)) :
+    mkObserver (.flip i s) (a, b) = signedPair i (mkObserver s a) (mkObserver s b) ∧
+    mkObserver (.flip i s) (b, cdNeg a) = signedPair (!i) (mkObserver s b) (mkObserver s a) := by
+  cases i
+  · exact ⟨rfl, Prod.ext rfl (mkObserver_neg s a)⟩
+  · exact ⟨rfl, Prod.ext rfl ((congrArg cdNeg (mkObserver_neg s a)).trans (cdNeg_neg _))⟩
+
+-- The reference pair a, b is chosen before the target sign s. Only the
+-- state pair x, y depends on which reading we want to isolate.
+private theorem isolated_reading_witnesses (k : Nat) :
+    ∃ a b : CD Int (k + 3), a ≠ cdZero ∧ ∀ s : ObsSign k,
+      ∃ x y : CD Int (k + 3), x ≠ cdZero ∧ ∀ r : ObsSign k,
+        ∃ z t : CD Int (k + 3), WitnessProducts (mkObserver r a) (mkObserver r b) x y z t ∧
+          (r ≠ s → z = cdZero ∧ t = cdZero) := by
+  induction k with
+  | zero =>
+    refine ⟨o1, cdNeg o5, by decide, ?_⟩
+    intro s
+    cases s
+    refine ⟨o2, cdNeg o6, by decide, ?_⟩
+    intro r
+    cases r
+    refine ⟨o3, o7, ?_, fun h => (h rfl).elim⟩
+    letI := cdIntDecEq 3
+    unfold WitnessProducts
+    decide
+  | succ k ih =>
+    obtain ⟨a, b, ha, hh⟩ := ih
+    refine ⟨(a, b), (b, cdNeg a), fun h => ha (congrArg Prod.fst h), ?_⟩
+    intro sig; cases sig; rename_i j s
+    obtain ⟨x, y, hx, h⟩ := hh s
+    refine ⟨signedPair j x y, signedPair (!j) y x, fun hn => hx (congrArg Prod.fst hn), ?_⟩
+    intro obs; cases obs; rename_i i r
+    obtain ⟨z, t, ht, hz⟩ := h r
+    obtain ⟨z', t', ht', hz'⟩ := witness_products_step _ _ _ _ _ _ ht i j
+    refine ⟨z', t', ?_, ?_⟩
+    · rw [(mkObserver_signed_pair i r a b).1, (mkObserver_signed_pair i r a b).2]
+      exact ht'
+    · intro hd
+      apply hz'
+      by_cases he : i = j
+      · subst i
+        exact .inr (hz (fun h => hd (by rw [h])))
+      · exact .inl he
+
+/-- **Worst-case necessity of every scheduled view.** In dimension `8 · 2^k`,
+    there is a single nonzero integer reference `A` such that for each sign
+    schedule `s`, some nonzero state is visible only to `s`. Omitting any one
+    reading therefore makes that state indistinguishable from zero.
+    Together with `readings_determine_int_state`, this gives the sharp
+    worst-case count for subsets of this sign family. -/
+theorem worst_case_every_sign_necessary (k : Nat) :
+    ∃ A : CD Int (k + 3), A ≠ cdZero ∧ ∀ s : ObsSign k,
+      ∃ X : CD Int (k + 3), X ≠ cdZero ∧ cdMul (mkObserver s A) X ≠ cdZero ∧
+        ∀ r : ObsSign k, r ≠ s → cdMul (mkObserver r A) X = cdZero := by
+  obtain ⟨a, _, ha, h⟩ := isolated_reading_witnesses k
+  refine ⟨a, ha, ?_⟩
+  intro s
+  obtain ⟨x, _, hx, hh⟩ := h s
+  have blind : ∀ r : ObsSign k, r ≠ s → cdMul (mkObserver r a) x = cdZero := by
+    intro r hr
+    obtain ⟨z, t, hz, hzero⟩ := hh r
+    obtain ⟨_, _, _, _, hprod, _⟩ := hz
+    exact hprod.trans (hzero hr).1
+  -- If the target reading also vanished, full recovery would force x = 0.
+  refine ⟨x, hx, ?_, blind⟩
+  intro hs
+  apply hx
+  apply readings_determine_int_state k a _ _ ha
+  intro r
+  rw [cdMul_zero_right]
+  by_cases he : r = s
+  · exact he.symm ▸ hs
+  · exact blind r he
+
 /-- **32D Non-Orthogonal Exact Recovery Witness:**
     Taking `A = (sedWitnessA, 2•sedWitnessA) ∈ CD Int 5` (unbalanced: `‖a‖² = 2 ≠ 8 = ‖b‖²`),
     `A` is a nonzero zero divisor (`A * (sedWitnessX, 0) = 0`), two of its scheduled observers
@@ -1245,5 +1363,441 @@ theorem quadratic_scale_invariance_half_law {n : Nat} (v : CD Int n) (hv : v ≠
 theorem critical_line_iff_cayley_unit_circle {R : Type} [CommRing R] (σ γ : R) :
     (σ - 1) * (σ - 1) + γ * γ = σ * σ + γ * γ ↔ 2 * σ = 1 := by
   constructor <;> intro h <;> grind
+
+/-! ## 6. The Unified Tower-Wide Noise & Folding Theorem (`S¹ → S³ → S⁷ → S¹⁵ → CD R (k + 3)`)
+
+The Noise Theorem and Hyperdimensional Folding are **one single preservation law** running
+continuously up the entire Cayley–Dickson tower:
+- Below the Hurwitz ceiling (`S¹, S³, S⁷`, `k = 0`, `2^0 = 1` view): a single view preserves
+  exact discrepancy `‖g - g'‖²` identically (gaining order swaps at `S³` and grouping/context
+  distinctions at `S⁷`).
+- Past the Hurwitz ceiling (`16D, 32D, 64D, ...`, `n = k + 3`): single-view isometry breaks on
+  zero divisors (`A · Δ = 0`), and **folding (`2^k` Hadamard sign-flipped views + Any-Block
+  octonionic fold-back)** IS the exact continuation of the Noise Theorem across all dimensions. -/
+
+/-- **The `S¹` Noise Theorem — Exact Propagation on the Minimal Loop (`2D`, 1 view):**
+    Replacing a step `g` by `g'` inside any unit-`S¹` chain `(L · g) · R` preserves the exact
+    squared Euclidean discrepancy (`‖(L g) R - (L g') R‖² = ‖g - g'‖²`), while `ab = ba` hides swaps. -/
+theorem noise_exact_propagation_s1 {R : Type} [CommRing R]
+    (L R_suf g g' : CD R 1) (hL : cdNormSq L = 1) (hR : cdNormSq R_suf = 1) :
+    cdNormSq (cdSub (cdMul (cdMul L g) R_suf) (cdMul (cdMul L g') R_suf)) =
+      cdNormSq (cdSub g g') := by
+  rw [← cdMul_sub_left, ← cdMul_sub_right, cd1_normSq_mul, cd1_normSq_mul, hL, hR]
+  grind
+
+/-- **The `S³` Noise Theorem — Exact Propagation Across Ordered Sequences (`4D`, 1 view, `F19`):**
+    Replacing a single step `g` by `g'` inside any unit-quaternion sequence `L · g · R`
+    (of arbitrary length before `L` and after `R`) preserves the exact squared Euclidean
+    discrepancy: `‖(L g) R - (L g') R‖² = ‖g - g'‖²`. -/
+theorem noise_exact_propagation_s3 {R : Type} [CommRing R]
+    (L R_suf g g' : CD R 2) (hL : cdNormSq L = 1) (hR : cdNormSq R_suf = 1) :
+    cdNormSq (cdSub (cdMul (cdMul L g) R_suf) (cdMul (cdMul L g') R_suf)) =
+      cdNormSq (cdSub g g') := by
+  rw [← cdMul_sub_left, ← cdMul_sub_right, cd2_normSq_mul, cd2_normSq_mul, hL, hR]
+  grind
+
+/-- **Exact Single-Step Prefix Recovery on `S³`:**
+    Given any unit prefix `P` (`‖P‖² = 1`) and next product `P · g`, left-multiplying by `P̄`
+    recovers the exact step `g` identically. -/
+theorem noise_single_step_recovery_s3 {R : Type} [CommRing R]
+    (P g : CD R 2) (hP : cdNormSq P = 1) :
+    cdMul (cdConj P) (cdMul P g) = g := by
+  rw [← cd2_assoc, (cd_mul_conj_self P).2, hP, cdScale_one, cdMul_one_left]
+
+/-- **Swap Trace Invariance on `S³` (`F20`):**
+    Exchanging two factors `a, b ∈ CD R 2` leaves the real part of their product unchanged
+    (`Re(ab) = Re(ba)`), so the discrepancy `ab - ba` is purely imaginary (`Re = 0`). -/
+theorem noise_swap_preserves_re_s3 {R : Type} [CommRing R] (a b : CD R 2) :
+    cdRe (cdMul a b) = cdRe (cdMul b a) := by
+  rcases a with ⟨⟨a0, a1⟩, ⟨a2, a3⟩⟩
+  rcases b with ⟨⟨b0, b1⟩, ⟨b2, b3⟩⟩
+  simp only [cdRe, cdMul, cdConj, cdNeg, cdSub, cdAdd]; grind
+
+/-- **Unit Edit Trace Identity on `S³` (`F20`):**
+    For any unit quaternion `g` (`‖g‖² = 1`), the squared discrepancy from identity equals
+    `‖g - 1‖² = 2 (1 - Re g)`, separating an insertion/deletion (`Re ≠ 0`, `T = ±D`) from a swap (`T = 0`). -/
+theorem noise_unit_edit_trace_s3 {R : Type} [CommRing R] (g : CD R 2) (hg : cdNormSq g = 1) :
+    cdNormSq (cdSub g cdOne) = 2 * (1 - cdRe g) := by
+  rcases g with ⟨⟨g0, g1⟩, ⟨g2, g3⟩⟩
+  simp only [cdNormSq, cdSub, cdOne, cdZero, cdRe] at hg ⊢; grind
+
+/-- **The `S⁷` Noise Theorem — Exact Propagation for BOTH Groupings (`8D`, Hurwitz Ceiling, 1 view):**
+    Even though `S⁷` is non-associative (`(L g) R ≠ L (g R)`), a single unit view preserves the exact
+    squared discrepancy `‖g - g'‖²` identically under **both** parenthesizations — while re-grouping
+    itself becomes a detectable distinction. -/
+theorem noise_exact_propagation_s7 {R : Type} [CommRing R]
+    (L R_suf g g' : CD R 3) (hL : cdNormSq L = 1) (hR : cdNormSq R_suf = 1) :
+    cdNormSq (cdSub (cdMul (cdMul L g) R_suf) (cdMul (cdMul L g') R_suf)) =
+      cdNormSq (cdSub g g') ∧
+    cdNormSq (cdSub (cdMul L (cdMul g R_suf)) (cdMul L (cdMul g' R_suf))) =
+      cdNormSq (cdSub g g') := by
+  constructor
+  · rw [← cdMul_sub_left, ← cdMul_sub_right, cd3_normSq_mul, cd3_normSq_mul, hL, hR]; grind
+  · rw [← cdMul_sub_right, ← cdMul_sub_left, cd3_normSq_mul, cd3_normSq_mul, hL, hR]; grind
+
+/-- **Exact Two-Sided Single-Step Recovery on `S⁷` (Octonion Alternativity):**
+    Even without associativity, any unit octonion prefix or suffix `P` (`‖P‖² = 1`) cleanly
+    inverts from either side (`P̄ · (P · g) = g` and `(g · P) · P̄ = g`). -/
+theorem noise_single_step_recovery_s7 {R : Type} [CommRing R]
+    (P g : CD R 3) (hP : cdNormSq P = 1) :
+    cdMul (cdConj P) (cdMul P g) = g ∧ cdMul (cdMul g P) (cdConj P) = g := by
+  rw [cd3_conj_mul_left, cd3_mul_conj_right, hP, cdScale_one]
+  exact ⟨rfl, rfl⟩
+
+/-- **Tower-Wide Noise Propagation Theorem (ALL `k : Nat`, `8D, 16D, 32D, 64D, ...`):**
+    Past `8D`, a single reference `A` can be blind to a perturbation `Δ = X - X'` (`A · Δ = 0`).
+    Yet across the `2^k` Hadamard sign-flipped twins `{O_s(A)}`, the summed squared discrepancy
+    preserves `‖X - X'‖²` **identically** with zero decay and zero blind spots:
+      `∑_s ‖O_s(A) X - O_s(A) X'‖² = 2^k ‖A‖² ‖X - X'‖²`. -/
+theorem hyperdim_noise_propagation_all {R : Type} [CommRing R] (k : Nat)
+    (A X X' : CD R (k + 3)) :
+    ringSum ((allObsSigns k).map fun s =>
+      cdNormSq (cdSub (cdMul (mkObserver s A) X) (cdMul (mkObserver s A) X'))) =
+      pow2R k * (cdNormSq A * cdNormSq (cdSub X X')) := by
+  have hsub : ∀ s : ObsSign k,
+      cdSub (cdMul (mkObserver s A) X) (cdMul (mkObserver s A) X') =
+      cdMul (mkObserver s A) (cdSub X X') := fun s => (cdMul_sub_right _ X X').symm
+  simp only [hsub]
+  exact (tower_norm_conservation_all k A (cdSub X X')).1
+
+private theorem ringSum_swap {R : Type} [CommRing R] {α β : Type}
+    (l1 : List α) (l2 : List β) (f : α → β → R) :
+    ringSum (l1.map fun a => ringSum (l2.map fun b => f a b)) =
+      ringSum (l2.map fun b => ringSum (l1.map fun a => f a b)) := by
+  induction l1 with
+  | nil =>
+      simp only [List.map_nil, ringSum]
+      induction l2 with
+      | nil => rfl
+      | cons _ bs ih2 => simp only [List.map_cons, ringSum, ← ih2]; grind
+  | cons a as ih =>
+      simp only [List.map_cons, ringSum, ih, ringSum_add]
+
+/-- **Tower-Wide Two-Sided Chain Noise Theorem = Hyperdimensional Folding (ALL `k : Nat`, `8D → ∞`):**
+    Unifies the Noise Theorem and Hyperdimensional Folding into one exact identity for **both**
+    parenthesizations `(L · g) · R` and `L · (g · R)` across every dimension `2^{k+3}`:
+      `∑_{s1} ∑_{s2} ‖(O_{s1}(L) g) O_{s2}(R) - (O_{s1}(L) g') O_{s2}(R)‖² = (2^k)² ‖L‖² ‖R‖² ‖g - g'‖²`
+      `∑_{s1} ∑_{s2} ‖O_{s1}(L) (g O_{s2}(R)) - O_{s1}(L) (g' O_{s2}(R))‖² = (2^k)² ‖L‖² ‖R‖² ‖g - g'‖²`.
+    At `k = 0`, unit references give `noise_exact_propagation_s7`. For `k ≥ 1`, the `2^k` signs
+    on each side give `4^k` pairs. The identity holds even when both references are zero divisors. -/
+theorem noise_chain_propagation_all {R : Type} [CommRing R] (k : Nat)
+    (L R_suf g g' : CD R (k + 3)) :
+    ringSum ((allObsSigns k).map fun s1 =>
+      ringSum ((allObsSigns k).map fun s2 =>
+        cdNormSq (cdSub (cdMul (cdMul (mkObserver s1 L) g) (mkObserver s2 R_suf))
+                        (cdMul (cdMul (mkObserver s1 L) g') (mkObserver s2 R_suf))))) =
+      (pow2R k * pow2R k) * (cdNormSq L * cdNormSq R_suf * cdNormSq (cdSub g g')) ∧
+    ringSum ((allObsSigns k).map fun s1 =>
+      ringSum ((allObsSigns k).map fun s2 =>
+        cdNormSq (cdSub (cdMul (mkObserver s1 L) (cdMul g (mkObserver s2 R_suf)))
+                        (cdMul (mkObserver s1 L) (cdMul g' (mkObserver s2 R_suf)))))) =
+      (pow2R k * pow2R k) * (cdNormSq L * cdNormSq R_suf * cdNormSq (cdSub g g')) := by
+  constructor
+  · have hinner : ∀ s1 : ObsSign k,
+        ringSum ((allObsSigns k).map fun s2 =>
+          cdNormSq (cdSub (cdMul (cdMul (mkObserver s1 L) g) (mkObserver s2 R_suf))
+                          (cdMul (cdMul (mkObserver s1 L) g') (mkObserver s2 R_suf)))) =
+        (pow2R k * cdNormSq R_suf) * cdNormSq (cdMul (mkObserver s1 L) (cdSub g g')) := by
+      intro s1
+      have hsub : ∀ s2 : ObsSign k,
+          cdSub (cdMul (cdMul (mkObserver s1 L) g) (mkObserver s2 R_suf))
+                (cdMul (cdMul (mkObserver s1 L) g') (mkObserver s2 R_suf)) =
+          cdMul (cdMul (mkObserver s1 L) (cdSub g g')) (mkObserver s2 R_suf) := fun s2 => by
+        rw [← cdMul_sub_left, ← cdMul_sub_right]
+      simp only [hsub]
+      rw [(tower_norm_conservation_all k R_suf (cdMul (mkObserver s1 L) (cdSub g g'))).2]
+      grind
+    simp only [hinner]
+    rw [ringSum_scale, (tower_norm_conservation_all k L (cdSub g g')).1]
+    grind
+  · rw [ringSum_swap]
+    have hinner : ∀ s2 : ObsSign k,
+        ringSum ((allObsSigns k).map fun s1 =>
+          cdNormSq (cdSub (cdMul (mkObserver s1 L) (cdMul g (mkObserver s2 R_suf)))
+                          (cdMul (mkObserver s1 L) (cdMul g' (mkObserver s2 R_suf))))) =
+        (pow2R k * cdNormSq L) * cdNormSq (cdMul (cdSub g g') (mkObserver s2 R_suf)) := by
+      intro s2
+      have hsub : ∀ s1 : ObsSign k,
+          cdSub (cdMul (mkObserver s1 L) (cdMul g (mkObserver s2 R_suf)))
+                (cdMul (mkObserver s1 L) (cdMul g' (mkObserver s2 R_suf))) =
+          cdMul (mkObserver s1 L) (cdMul (cdSub g g') (mkObserver s2 R_suf)) := fun s1 => by
+        rw [← cdMul_sub_right, ← cdMul_sub_left]
+      simp only [hsub]
+      rw [(tower_norm_conservation_all k L (cdMul (cdSub g g') (mkObserver s2 R_suf))).1]
+      grind
+    simp only [hinner]
+    rw [ringSum_scale, (tower_norm_conservation_all k R_suf (cdSub g g')).2]
+    grind
+
+/-- In 16D every sign pair is necessary for a two-sided schedule fixed before
+    choosing the references. For any omitted pair `(i,j)`, choose `L,R` so that
+    only this pair sees the nonzero change `X`, under either grouping. -/
+theorem every_sign_pair_necessary_16d (i j : Bool) :
+    ∃ L R X Y : CD Int 4, X ≠ cdZero ∧ Y ≠ cdZero ∧ ∀ s t : Bool,
+      let l := mkObserver (.flip s .base) L
+      let r := mkObserver (.flip t .base) R
+      let out := if s = i ∧ t = j then Y else cdZero
+      cdMul (cdMul l X) r = out ∧ cdMul l (cdMul X r) = out := by
+  letI := cdIntDecEq 4
+  -- The unflipped witness kills X. Pre-flip each reference so only its target sign sees X.
+  let ref := fun b : Bool => mkObserver (.flip (!b) .base) (sedWitnessA : CD Int 4)
+  refine ⟨ref i, ref j, sedWitnessX, cdScale 4 sedWitnessX, by decide, by decide, ?_⟩
+  intro s t
+  cases i <;> cases j <;> cases s <;> cases t <;> decide
+
+/-- Walsh–Hadamard sign weight `χ_s(j) ∈ {+1, -1}` pairing observer schedule `s` with block address `j`. -/
+def hadamardWeight {R : Type} [CommRing R] : {k : Nat} → ObsSign k → ObsSign k → R
+  | 0,     .base,        .base        => 1
+  | _ + 1, .flip sb sr,  .flip jb jr  =>
+      (if sb && jb then (-1 : R) else 1) * hadamardWeight sr jr
+
+/-- Extract the `j`-th `8D` octonionic block from any element of `CD R (k + 3)`. -/
+def cdGetBlock {R : Type} [CommRing R] : {k : Nat} → ObsSign k → CD R (k + 3) → CD R 3
+  | 0,     .base,          a      => a
+  | _ + 1, .flip false jr, (a, _) => cdGetBlock jr a
+  | _ + 1, .flip true  jr, (_, b) => cdGetBlock jr b
+
+/-- Embed an `8D` octonion `a` into the `j`-th block slot of `CD R (k + 3)` (zero elsewhere). -/
+def cdEmbedBlock {R : Type} [CommRing R] : {k : Nat} → ObsSign k → CD R 3 → CD R (k + 3)
+  | 0,     .base,          a => a
+  | _ + 1, .flip false jr, a => (cdEmbedBlock jr a, cdZero)
+  | _ + 1, .flip true  jr, a => (cdZero, cdEmbedBlock jr a)
+
+theorem cdListSum_mul_right {R : Type} [CommRing R] {n : Nat}
+    (l : List (CD R n)) (X : CD R n) :
+    cdMul (cdListSum l) X = cdListSum (l.map fun u => cdMul u X) := by
+  induction l with
+  | nil => exact cdMul_zero_left X
+  | cons u us ih =>
+      simp only [cdListSum, List.map_cons, cdMul_add_left, ih]
+
+/-- **Hadamard Folding of the `2^k` Observers onto Any Single `8D` Block (ALL `k : Nat`):**
+    Weighting the `2^k` sign-flipped observers by `χ_s(j)` cancels every other octonionic block
+    and isolates `2^k • E_j(a_j)`. -/
+theorem hadamard_fold_observer_to_block {R : Type} [CommRing R] :
+    (k : Nat) → (j : ObsSign k) → (A : CD R (k + 3)) →
+    cdListSum ((allObsSigns k).map fun s => cdScale (hadamardWeight s j) (mkObserver s A)) =
+      cdScale (pow2R k) (cdEmbedBlock j (cdGetBlock j A))
+  | 0, .base, A => by
+      simp only [allObsSigns, List.map_cons, List.map_nil, cdListSum, hadamardWeight,
+                 mkObserver, pow2R, cdEmbedBlock, cdGetBlock, cdAdd_zero_right]
+  | k + 1, .flip false jr, (a, b) => by
+      rw [allObsSigns, List.map_append, cdListSum_append, List.map_map, List.map_map, ← cdListSum_add]
+      have hpair : ∀ sr : ObsSign k,
+          cdAdd (cdScale (hadamardWeight (.flip false sr) (.flip false jr))
+                         (mkObserver (.flip false sr) (a, b)))
+                (cdScale (hadamardWeight (.flip true sr) (.flip false jr))
+                         (mkObserver (.flip true sr) (a, b))) =
+            ((cdScale (2 : R) (cdScale (hadamardWeight sr jr) (mkObserver sr a)),
+              cdZero) : CD R ((k + 3) + 1)) := by
+        intro sr
+        simp only [hadamardWeight, Bool.and_false, Bool.false_eq_true, ↓reduceIte]
+        have h1 : (1 : R) * hadamardWeight sr jr = hadamardWeight sr jr := by grind
+        rw [h1]
+        change (cdAdd (cdScale (hadamardWeight sr jr) (mkObserver sr a))
+                      (cdScale (hadamardWeight sr jr) (mkObserver sr a)),
+                cdAdd (cdScale (hadamardWeight sr jr) (mkObserver sr b))
+                      (cdScale (hadamardWeight sr jr) (cdNeg (mkObserver sr b)))) = _
+        rw [cdScale_neg, cdScale_two, cdAdd_neg_cancel]
+      simp only [Function.comp_def, hpair]
+      rw [cdListSum_pair, cdListSum_scale, hadamard_fold_observer_to_block k jr a]
+      have h0 : cdListSum ((allObsSigns k).map fun _ => (cdZero : CD R (k + 3))) = cdZero := by
+        induction (allObsSigns k) with
+        | nil => rfl
+        | cons _ xs ih => simp only [List.map_cons, cdListSum, cdAdd_zero_left, ih]
+      rw [h0, ← cdScale_mul]
+      change (cdScale (2 * pow2R k) (cdEmbedBlock jr (cdGetBlock jr a)), cdZero) =
+             (cdScale (2 * pow2R k) (cdEmbedBlock jr (cdGetBlock jr a)),
+              cdScale (2 * pow2R k) cdZero)
+      rw [cdScale_cdZero]
+  | k + 1, .flip true jr, (a, b) => by
+      rw [allObsSigns, List.map_append, cdListSum_append, List.map_map, List.map_map, ← cdListSum_add]
+      have hpair : ∀ sr : ObsSign k,
+          cdAdd (cdScale (hadamardWeight (.flip false sr) (.flip true jr))
+                         (mkObserver (.flip false sr) (a, b)))
+                (cdScale (hadamardWeight (.flip true sr) (.flip true jr))
+                         (mkObserver (.flip true sr) (a, b))) =
+            ((cdZero,
+              cdScale (2 : R) (cdScale (hadamardWeight sr jr) (mkObserver sr b))) : CD R ((k + 3) + 1)) := by
+        intro sr
+        simp only [hadamardWeight, Bool.false_and, Bool.true_and, Bool.false_eq_true, ↓reduceIte]
+        have h1 : (1 : R) * hadamardWeight sr jr = hadamardWeight sr jr := by grind
+        have hm1 : (-1 : R) * hadamardWeight sr jr = -hadamardWeight sr jr := by grind
+        have hneg : ∀ {m : Nat} (c : R) (x : CD R m), cdScale (-c) x = cdNeg (cdScale c x) := by
+          intro m c x
+          have h0 : cdAdd (cdScale c x) (cdScale (-c) x) = cdZero := by
+            rw [← cdScale_add_left]
+            have hz : c + -c = (0 : R) := by grind
+            rw [hz, cdScale_zero]
+          have h1' := congrArg (cdAdd (cdNeg (cdScale c x))) h0
+          rw [← cdAdd_assoc, cdAdd_comm (cdNeg (cdScale c x)) (cdScale c x),
+              cdAdd_neg_cancel, cdAdd_zero_left, cdAdd_zero_right] at h1'
+          exact h1'
+        rw [h1, hm1]
+        change (cdAdd (cdScale (hadamardWeight sr jr) (mkObserver sr a))
+                      (cdScale (-hadamardWeight sr jr) (mkObserver sr a)),
+                cdAdd (cdScale (hadamardWeight sr jr) (mkObserver sr b))
+                      (cdScale (-hadamardWeight sr jr) (cdNeg (mkObserver sr b)))) = _
+        rw [hneg, hneg, cdScale_neg, cdNeg_neg, cdAdd_neg_cancel, cdScale_two]
+      simp only [Function.comp_def, hpair]
+      rw [cdListSum_pair, cdListSum_scale, hadamard_fold_observer_to_block k jr b]
+      have h0 : cdListSum ((allObsSigns k).map fun _ => (cdZero : CD R (k + 3))) = cdZero := by
+        induction (allObsSigns k) with
+        | nil => rfl
+        | cons _ xs ih => simp only [List.map_cons, cdListSum, cdAdd_zero_left, ih]
+      rw [h0, ← cdScale_mul]
+      change (cdZero, cdScale (2 * pow2R k) (cdEmbedBlock jr (cdGetBlock jr b))) =
+             (cdScale (2 * pow2R k) cdZero,
+              cdScale (2 * pow2R k) (cdEmbedBlock jr (cdGetBlock jr b)))
+      rw [cdScale_cdZero]
+
+/-- **Any-Block Hadamard Collapse of the `2^k` Readings (ALL `k : Nat`, ANY Block `j`):**
+    Weighting the `2^k` raw readings `Y_s = O_s(A) · X` by `χ_s(j)` collapses them directly onto
+    the single `8D` octonionic block `a_j`:
+      `∑_s χ_s(j) • (O_s(A) · X) = 2^k • (E_j(a_j) · X)`. -/
+theorem any_block_hadamard_collapse {R : Type} [CommRing R] (k : Nat) (j : ObsSign k)
+    (A X : CD R (k + 3)) :
+    cdListSum ((allObsSigns k).map fun s =>
+      cdScale (hadamardWeight s j) (cdMul (mkObserver s A) X)) =
+      cdScale (pow2R k) (cdMul (cdEmbedBlock j (cdGetBlock j A)) X) := by
+  have h1 : ∀ s : ObsSign k,
+      cdScale (hadamardWeight s j) (cdMul (mkObserver s A) X) =
+      cdMul (cdScale (hadamardWeight s j) (mkObserver s A)) X :=
+    fun s => (cdMul_scale_left _ _ _).symm
+  have hmap :
+      ((allObsSigns k).map fun s => cdMul (cdScale (hadamardWeight s j) (mkObserver s A)) X) =
+      ((allObsSigns k).map fun s => cdScale (hadamardWeight s j) (mkObserver s A)).map
+        (fun u => cdMul u X) := by
+    rw [List.map_map]; rfl
+  simp only [h1]
+  rw [hmap, ← cdListSum_mul_right, hadamard_fold_observer_to_block, cdMul_scale_left]
+
+private theorem step_embed_cancel_left {R : Type} [CommRing R] {n : Nat}
+    (e x y : CD R n) (c : R)
+    (hx1 : cdMul (cdConj e) (cdMul e x) = cdScale c x)
+    (hx2 : cdMul e (cdMul (cdConj e) x) = cdScale c x)
+    (hx3 : cdMul (cdMul x e) (cdConj e) = cdScale c x)
+    (hx4 : cdMul (cdMul x (cdConj e)) e = cdScale c x)
+    (hy3 : cdMul (cdMul y e) (cdConj e) = cdScale c y)
+    (hy4 : cdMul (cdMul y (cdConj e)) e = cdScale c y) :
+    let E : CD R (n + 1) := (e, cdZero)
+    cdMul (cdConj E) (cdMul E (x, y)) = cdScale c (x, y) ∧
+    cdMul E (cdMul (cdConj E) (x, y)) = cdScale c (x, y) ∧
+    cdMul (cdMul (x, y) E) (cdConj E) = cdScale c (x, y) ∧
+    cdMul (cdMul (x, y) (cdConj E)) E = cdScale c (x, y) := by
+  dsimp only
+  simp only [cdConj_pair, cdNeg_zero, cdMul_pair, cdScale_pair, cdConj_zero,
+             cdConj_involutive, cdMul_zero_left, cdMul_zero_right, cdSub_zero_right,
+             cdAdd_zero_right, cdAdd_zero_left, Prod.mk.injEq]
+  exact ⟨⟨hx1, hy3⟩, ⟨hx2, hy4⟩, ⟨hx3, hy4⟩, ⟨hx4, hy3⟩⟩
+
+private theorem step_embed_cancel_right {R : Type} [CommRing R] {n : Nat}
+    (e x y : CD R n) (c : R)
+    (hx1 : cdMul (cdConj e) (cdMul e x) = cdScale c x)
+    (hx4 : cdMul (cdMul x (cdConj e)) e = cdScale c x)
+    (hy2 : cdMul e (cdMul (cdConj e) y) = cdScale c y) :
+    let E : CD R (n + 1) := (cdZero, e)
+    cdMul (cdConj E) (cdMul E (x, y)) = cdScale c (x, y) ∧
+    cdMul E (cdMul (cdConj E) (x, y)) = cdScale c (x, y) ∧
+    cdMul (cdMul (x, y) E) (cdConj E) = cdScale c (x, y) ∧
+    cdMul (cdMul (x, y) (cdConj E)) E = cdScale c (x, y) := by
+  dsimp only
+  simp only [cdConj_pair, cdConj_zero, cdNeg_zero, cdMul_pair, cdScale_pair,
+             cdMul_zero_left, cdMul_zero_right, cdSub_eq_add_neg, cdAdd_zero_left,
+             cdAdd_zero_right, cdMul_neg_left, cdMul_neg_right,
+             cdConj_neg, cdConj_mul, cdConj_involutive, cdNeg_neg, Prod.mk.injEq]
+  exact ⟨⟨hx4, hy2⟩, ⟨hx4, hy2⟩, ⟨hx1, hy2⟩, ⟨hx1, hy2⟩⟩
+
+/-- **Single-Octonion-Block Alternativity Cancellation Across ALL Dimensions `2^{k+3}`:**
+    Even though `CD R (k + 3)` is NOT alternative for `k ≥ 1`, any element supported in a single
+    `8D` octonionic block `E_j(a)` obeys exact left and right conjugate cancellation on EVERY
+    state `X ∈ CD R (k + 3)` — proved solely from octonion alternativity at `k = 0`. -/
+theorem embedBlock_alternativity_cancel {R : Type} [CommRing R] :
+    (k : Nat) → (j : ObsSign k) → (a : CD R 3) → (X : CD R (k + 3)) →
+    cdMul (cdConj (cdEmbedBlock j a)) (cdMul (cdEmbedBlock j a) X) = cdScale (cdNormSq a) X ∧
+    cdMul (cdEmbedBlock j a) (cdMul (cdConj (cdEmbedBlock j a)) X) = cdScale (cdNormSq a) X ∧
+    cdMul (cdMul X (cdEmbedBlock j a)) (cdConj (cdEmbedBlock j a)) = cdScale (cdNormSq a) X ∧
+    cdMul (cdMul X (cdConj (cdEmbedBlock j a))) (cdEmbedBlock j a) = cdScale (cdNormSq a) X
+  | 0, .base, a, X =>
+      ⟨cd3_conj_mul_left a X, cd3_mul_conj_left a X,
+       cd3_mul_conj_right a X, cd3_conj_mul_right a X⟩
+  | k + 1, .flip false jr, a, (x, y) => by
+      have ihx := embedBlock_alternativity_cancel k jr a x
+      have ihy := embedBlock_alternativity_cancel k jr a y
+      exact step_embed_cancel_left (cdEmbedBlock jr a) x y (cdNormSq a)
+        ihx.1 ihx.2.1 ihx.2.2.1 ihx.2.2.2 ihy.2.2.1 ihy.2.2.2
+  | k + 1, .flip true jr, a, (x, y) => by
+      have ihx := embedBlock_alternativity_cancel k jr a x
+      have ihy := embedBlock_alternativity_cancel k jr a y
+      exact step_embed_cancel_right (cdEmbedBlock jr a) x y (cdNormSq a)
+        ihx.1 ihx.2.2.2 ihy.2.1
+
+/-- **Any-Block Universal Folding Decoder Identity (ALL `k : Nat`, ANY `8D` Block `j`):**
+    Multiplying the `j`-th Hadamard-folded reading sum by `\overline{E_j(a_j)}` recovers
+    `2^k ‖a_j‖² • X` directly from ANY single octonionic block `a_j` of `A` — bypassing
+    all higher-dimensional zero divisors via the `8D` octonionic core. -/
+theorem any_block_folding_decoder {R : Type} [CommRing R] (k : Nat) (j : ObsSign k)
+    (A X : CD R (k + 3)) :
+    cdMul (cdConj (cdEmbedBlock j (cdGetBlock j A)))
+      (cdListSum ((allObsSigns k).map fun s =>
+        cdScale (hadamardWeight s j) (cdMul (mkObserver s A) X))) =
+      cdScale (pow2R k * cdNormSq (cdGetBlock j A)) X := by
+  rw [any_block_hadamard_collapse, cdMul_scale_right,
+      (embedBlock_alternativity_cancel k j (cdGetBlock j A) X).1, ← cdScale_mul]
+
+/-- Explicit Any-Block linear decoder reconstructing `X` from the `2^k` raw readings via block `j`. -/
+def decodeAnyBlock {R : Type} [CommRing R] (k : Nat) (j : ObsSign k)
+    (A : CD R (k + 3)) (invBlockScale : R)
+    (readings : ObsSign k → CD R (k + 3)) : CD R (k + 3) :=
+  cdScale invBlockScale
+    (cdMul (cdConj (cdEmbedBlock j (cdGetBlock j A)))
+      (cdListSum ((allObsSigns k).map fun s => cdScale (hadamardWeight s j) (readings s))))
+
+/-- **Exact Left-Inverse Recovery via Any Invertible `8D` Block (`decodeAnyBlock`):**
+    Whenever `invBlockScale * (2^k ‖a_j‖²) = 1`, `decodeAnyBlock` reconstructs every state `X`
+    identically from the `2^k` raw readings. -/
+theorem decode_any_block_exact {R : Type} [CommRing R] (k : Nat) (j : ObsSign k)
+    (A X : CD R (k + 3)) (invBlockScale : R)
+    (hinv : invBlockScale * (pow2R k * cdNormSq (cdGetBlock j A)) = 1) :
+    decodeAnyBlock k j A invBlockScale (fun s => cdMul (mkObserver s A) X) = X := by
+  unfold decodeAnyBlock
+  rw [any_block_folding_decoder, ← cdScale_mul, hinv, cdScale_one]
+
+/-- **32D `mod 5` Epistemological Separation Witness (Decoder Failure ≠ Information Loss):**
+    For the 32D zero divisor `probe = (sedWitnessA, 2 • sedWitnessA) : CD Int 5`:
+    1. The global conjugate-back decoder produces `40 • Z`, which vanishes identically `mod 5` (`40 % 5 = 0`).
+    2. The Any-Block Folding Decoder recovers `4 • Z` on block `0` and `16 • Z` on block `2`,
+       both invertible `mod 5` (`4 % 5 = 4`, `16 % 5 = 1`), proving that the `4` raw readings
+       preserve `100%` of `Z mod 5` even where the naive global decoder collapses to zero. -/
+theorem pathion_mod5_decoder_separation (Z : CD Int 5) :
+    let probe : CD Int 5 := (sedWitnessA, cdScale 2 sedWitnessA)
+    let j0 : ObsSign 2 := .flip false (.flip false .base)
+    let j2 : ObsSign 2 := .flip true  (.flip false .base)
+    (40 : Int) % 5 = 0 ∧
+    (4 : Int) % 5 = 4 ∧
+    (16 : Int) % 5 = 1 ∧
+    cdListSum ((allObsSigns 2).map fun s =>
+      cdMul (cdConj (mkObserver s probe)) (cdMul (mkObserver s probe) Z)) = cdScale 40 Z ∧
+    cdMul (cdConj (cdEmbedBlock j0 (cdGetBlock j0 probe)))
+      (cdListSum ((allObsSigns 2).map fun s =>
+        cdScale (hadamardWeight s j0) (cdMul (mkObserver s probe) Z))) = cdScale 4 Z ∧
+    cdMul (cdConj (cdEmbedBlock j2 (cdGetBlock j2 probe)))
+      (cdListSum ((allObsSigns 2).map fun s =>
+        cdScale (hadamardWeight s j2) (cdMul (mkObserver s probe) Z))) = cdScale 16 Z := by
+  dsimp only
+  have hglob := (pathion_nonorthogonal_recovery_witness Z).2.2.2.2
+  have hn0 : cdNormSq (cdGetBlock (.flip false (.flip false .base))
+      ((sedWitnessA, cdScale 2 sedWitnessA) : CD Int 5)) = (1 : Int) := by decide
+  have hn2 : cdNormSq (cdGetBlock (.flip true (.flip false .base))
+      ((sedWitnessA, cdScale 2 sedWitnessA) : CD Int 5)) = (4 : Int) := by decide
+  have hb0 := any_block_folding_decoder 2 (.flip false (.flip false .base))
+      ((sedWitnessA, cdScale 2 sedWitnessA) : CD Int 5) Z
+  have hb2 := any_block_folding_decoder 2 (.flip true (.flip false .base))
+      ((sedWitnessA, cdScale 2 sedWitnessA) : CD Int 5) Z
+  rw [hn0] at hb0
+  rw [hn2] at hb2
+  refine ⟨by decide, by decide, by decide, hglob, ?_, ?_⟩
+  · simpa [pow2R] using hb0
+  · simpa [pow2R] using hb2
 
 end IdentityGenerator.HopfAndSedenions

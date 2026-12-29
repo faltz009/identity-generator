@@ -98,10 +98,27 @@ open IdentityGenerator.G2AndProjections
 #print axioms observers_orthogonal_iff_balanced
 #print axioms decode_readings_exact
 #print axioms readings_determine_int_state
+#print axioms worst_case_every_sign_necessary
 #print axioms pathion_nonorthogonal_recovery_witness
 #print axioms pythagorean_orthogonal_sum
 #print axioms quadratic_scale_invariance_half_law
 #print axioms critical_line_iff_cayley_unit_circle
+#print axioms noise_exact_propagation_s1
+#print axioms noise_exact_propagation_s3
+#print axioms noise_single_step_recovery_s3
+#print axioms noise_swap_preserves_re_s3
+#print axioms noise_unit_edit_trace_s3
+#print axioms noise_exact_propagation_s7
+#print axioms noise_single_step_recovery_s7
+#print axioms hyperdim_noise_propagation_all
+#print axioms noise_chain_propagation_all
+#print axioms every_sign_pair_necessary_16d
+#print axioms hadamard_fold_observer_to_block
+#print axioms any_block_hadamard_collapse
+#print axioms embedBlock_alternativity_cancel
+#print axioms any_block_folding_decoder
+#print axioms decode_any_block_exact
+#print axioms pathion_mod5_decoder_separation
 
 -- Layer 5: G₂ = Aut(O) Closure, Stabilizer Chain & Universal Projections
 #print axioms basic_triple_anti_assoc
